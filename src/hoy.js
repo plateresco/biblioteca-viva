@@ -31,6 +31,20 @@ function ordenarHoy(v) {
   cards.forEach(c => { const k = clave(c); c.hidden = !!k && hide.includes(k); });
   [...cards].sort((a, b) => { const ia = orden.indexOf(clave(a)), ib = orden.indexOf(clave(b)); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); }).forEach(c => padre.insertBefore(c, ancla));
 }
+// Deja a la vista el libro, la meta y la semana; las demás tarjetas quedan bajo «Más de hoy» (se recuerda si lo dejaste abierto).
+function plegarHoy(v) {
+  const cont = v.querySelector('.hoy'); if (!cont) return;
+  const resto = [...cont.children].filter(c => c.classList.contains('card') && !c.hidden && !c.matches('.cont, .metac, .semc, .sessc'));
+  if (resto.length < 2) return;
+  let abierto = false; try { abierto = localStorage.getItem('bv-hoymas') === '1'; } catch { }
+  const nombres = resto.map(c => c.querySelector('h3')?.textContent.trim().replace(/^Ritmo para terminar.*/, 'Ritmo')).filter(Boolean).slice(0, 3).join(' · ');
+  const bt = document.createElement('button'), caja = document.createElement('div');
+  bt.className = 'hoymas'; bt.innerHTML = `<span><b>Más de hoy</b><small>${esc(nombres)}</small></span>${ic('chevron')}`;
+  caja.className = 'hoyresto'; resto.forEach(c => caja.appendChild(c));
+  const pon = () => { bt.setAttribute('aria-expanded', String(abierto)); caja.hidden = !abierto; };
+  bt.onclick = () => { abierto = !abierto; try { localStorage.setItem('bv-hoymas', abierto ? '1' : '0'); } catch { } pon(); };
+  cont.append(bt, caja); pon();
+}
 export function drawHoy(ctx) {
   const v = $('#v-hoy'), now = new Date(), cur = currentBook(), done = pagesToday(), goal = P.goalDay || 20, R = 40, C = 2 * Math.PI * R;
   const retomar = S.books.filter(b => b !== cur && (b.s === 'abandonado' || (b.s === 'leyendo' && (daysSince(lastReadOf(b.id)) ?? 99) >= 7))).slice(0, 3);
@@ -80,6 +94,7 @@ export function drawHoy(ctx) {
   $('#fo', v)?.addEventListener('click', abrirFoco);
   pintarSig(v, ctx, sugs);
   ordenarHoy(v);
+  plegarHoy(v);
   const alSesion = () => setTimeout(() => $('.sessc', $('#v-hoy'))?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }), 80);
   $('#goCur', v)?.addEventListener('click', () => {
     if (cur.hasFile) return ctx.openReader(cur.id);

@@ -832,3 +832,14 @@ html[data-calma="si"] *,html[data-calma="si"] *::before,html[data-calma="si"] *:
 @media (max-width:999px){
   #reader .panel[data-k="opt"]{top:auto;height:min(64%,480px);border-radius:var(--r-xl) var(--r-xl) 0 0;border-top:1px solid rgba(127,127,127,.25);box-shadow:var(--s3)}
 }
+
+/* ============ Tanda 10 · C: Hoy compacto y Más plegable ============ */
+.hoymas{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:13px 16px;border-radius:var(--r-l);background:var(--surface);border:1px solid var(--line);text-align:left}
+.hoymas b{display:block;font-size:14px}.hoymas small{display:block;font-size:12.5px;color:var(--muted)}.hoymas svg.i{transition:transform .25s;transform:rotate(90deg)}.hoymas[aria-expanded="true"] svg.i{transform:rotate(-90deg)}
+.hoyresto{display:contents}.hoyresto[hidden]{display:none}
+.hoy .metac,.hoy .semc{padding-top:12px;padding-bottom:12px}.metac .ring5{width:66px;height:66px}.metac .ring5 i{width:52px;height:52px;font-size:20px}
+.grpb{display:flex;align-items:center;gap:10px;width:100%;padding:13px 14px;margin-top:8px;border-radius:var(--r-m);background:var(--surface);border:1px solid var(--line);font-weight:700;font-size:14px;text-align:left}
+.grpb i{width:10px;height:10px;border-radius:50%;background:var(--g);flex:none}.grpb span{flex:1}.grpb small{color:var(--muted);font-weight:600}.grpb svg.i{transition:transform .25s}.grpb[aria-expanded="true"] svg.i{transform:rotate(90deg)}
+.grpb+.mlist{margin-top:6px}
+.mlist{gap:5px}.ml{padding:9px 12px;gap:12px}.ml .mi{width:32px;height:32px}.ml .mi svg.i{width:17px;height:17px}.ml .mt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grp5{margin:12px 2px 6px}

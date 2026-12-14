@@ -74,6 +74,7 @@ const MENU = [
 ];
 
 const favoritos = () => { try { return JSON.parse(localStorage.getItem('bv-fav') || '[]'); } catch { return []; } };
+const grupoAbierto = () => { try { return localStorage.getItem('bv-grupo') ?? 'Leer'; } catch { return 'Leer'; } };
 const GRUPOS = [
   ['Leer', '#62B7AB', ['quehoy', 'foco', 'plan', 'racha', 'avisos', 'retos', 'bingo', 'glosario', 'personajes', 'buscar', 'traducir', 'notasvoz', 'asistente', 'vozneuronal', 'recordatorio']],
   ['Mi biblioteca', '#E4B861', ['colecciones', 'smart', 'deseos', 'autores', 'diario', 'importar', 'estanteria', 'catalogo', 'opds', 'datos', 'linea', 'portadas', 'repetidos', 'espacio', 'viaje', 'papelera']],
@@ -93,11 +94,15 @@ export function drawMore(ctx) {
       if (!q && favs.length) h += `<div class="grp5">Favoritos</div><div class="mlist">${favs.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(fila).join('')}</div>`;
       for (const [gn, color, claves] of GRUPOS) {
         const items = claves.map(k => MENU.find(m => m[0] === k)).filter(m => m && ok(m));
-        if (items.length) h += `<div class="grp5" style="--g:${color}">${gn}</div><div class="mlist" style="--g:${color}">${items.map(fila).join('')}</div>`;
+        if (!items.length) continue;
+        const abierto = !!q || grupoAbierto() === gn;
+        h += `<button class="grpb" data-g="${gn}" aria-expanded="${abierto}" style="--g:${color}"><i></i><span>${gn}</span><small>${items.length}</small>${ic('chevron')}</button>`;
+        if (abierto) h += `<div class="mlist" style="--g:${color}">${items.map(fila).join('')}</div>`;
       }
       const sueltos = MENU.filter(m => !GRUPOS.some(g => g[2].includes(m[0])) && ok(m));
       if (sueltos.length) h += `<div class="grp5">Otros</div><div class="mlist">${sueltos.map(fila).join('')}</div>`;
       $('#mgl', v).innerHTML = h || '<div class="sub" style="text-align:center;padding:24px 0">No encontré esa página.</div>';
+      $$('.grpb', v).forEach(b => b.onclick = () => { if (q) return; try { localStorage.setItem('bv-grupo', grupoAbierto() === b.dataset.g ? '' : b.dataset.g); } catch { } pinta(); });
       $$('.ml', v).forEach(b => b.onclick = () => { if (b.dataset.k === 'cifras') return ctx.go('stats'); sub = b.dataset.k; drawMore(ctx); v.scrollTop = 0; });
       $$('.mstar', v).forEach(b => b.onclick = () => { const f = favoritos(), k = b.dataset.s, i = f.indexOf(k); if (i >= 0) f.splice(i, 1); else f.unshift(k); try { localStorage.setItem('bv-fav', JSON.stringify(f.slice(0, 5))); } catch { } pinta(); });
     };
