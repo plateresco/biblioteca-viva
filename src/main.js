@@ -1,13 +1,5 @@
 import './style.css';
-import '@fontsource/figtree/latin-400.css';
-import '@fontsource/figtree/latin-500.css';
-import '@fontsource/figtree/latin-600.css';
-import '@fontsource/figtree/latin-700.css';
-import '@fontsource/young-serif/latin-400.css';
-import '@fontsource/newsreader/latin-400.css';
-import '@fontsource/newsreader/latin-500.css';
-import '@fontsource/newsreader/latin-400-italic.css';
-import '@fontsource/newsreader/latin-500-italic.css';
+import './fuentes.css';
 import './style2.css';
 import { registerSW } from 'virtual:pwa-register';
 import { S, load, onChange, byId } from './state.js';
@@ -168,7 +160,7 @@ window.__abrirArchivo = async (url, nombre) => {
   } catch { console.error('abrirArchivo'); }
 };
 if (window.AndroidApp) setTimeout(avisarSiHay, 4000);
-setTimeout(() => import('./tanda5.js').then(m => m.avisarNovedades()), 2500);
+setTimeout(() => import('./novedades.js').then(m => m.avisarNovedades()), 2500);
 setTimeout(() => import('./tanda9.js').then(m => m.tour(false)), 1800);
 if (window.AndroidApp) setTimeout(() => import('./tanda5.js').then(m => m.aplicarFondoDiario()), 6000);
 if (window.AndroidApp) import('./widgets.js').then(w => w.iniciarWidgets());

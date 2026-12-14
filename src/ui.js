@@ -74,15 +74,31 @@ export function openSheet(html, { onClose } = {}) {
   o.className = 'overlay'; o.id = 'sheet';
   o.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div><button class="iconbtn close" data-x aria-label="Cerrar">${ic('x')}</button>${html}</div>`;
   document.body.appendChild(o);
-  const done = () => { closeSheet(); onClose && onClose(); };
+  let cerrando = false;
+  const done = () => {
+    if (cerrando) return; cerrando = true;
+    const fin = () => { o.remove(); onClose && onClose(); };
+    if (reduce) return fin();
+    o.removeAttribute('id'); o.classList.add('cierra'); setTimeout(fin, 210);     // sale hacia abajo, por donde entró
+  };
   o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-x]')) done(); });
   o._done = done;
   // asa: arrastrar hacia abajo cierra la hoja
   const sh = o.querySelector('.sheet'), gr = o.querySelector('.grab'); let y0 = null, dy = 0;
   gr.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; gr.setPointerCapture(e.pointerId); sh.style.transition = 'none'; });
   gr.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
-  const fin = () => { if (y0 === null) return; y0 = null; sh.style.transition = 'transform .2s'; if (dy > 90) { sh.style.transform = 'translateY(100%)'; setTimeout(done, 180); } else sh.style.transform = ''; };
+  const fin = () => { if (y0 === null) return; y0 = null; sh.style.transition = 'transform .36s cubic-bezier(.34,1.4,.64,1)'; if (dy > 90) { done(); } else sh.style.transform = ''; };
   gr.addEventListener('pointerup', fin); gr.addEventListener('pointercancel', fin);
+  // con la ventana arriba del todo, arrastrar hacia abajo desde cualquier parte también la baja
+  let t0 = null, tx = 0, baja = false, td = 0;
+  sh.addEventListener('touchstart', e => { t0 = null; baja = false; if (sh.scrollTop > 0 || e.touches.length !== 1 || e.target.closest('.grab, .asl, input, textarea, select, [draggable]')) return; t0 = e.touches[0].clientY; tx = e.touches[0].clientX; td = 0; }, { passive: true });
+  sh.addEventListener('touchmove', e => {
+    if (t0 === null) return; const d = e.touches[0].clientY - t0;
+    if (!baja) { if (d < -4 || Math.abs(e.touches[0].clientX - tx) > 12) { t0 = null; return; } if (d < 10 || sh.scrollTop > 0) return; baja = true; sh.style.transition = 'none'; }
+    e.preventDefault(); td = Math.max(0, d - 10); sh.style.transform = `translateY(${td}px)`;
+  }, { passive: false });
+  const sueltaT = () => { if (!baja) { t0 = null; return; } t0 = null; baja = false; sh.style.transition = 'transform .36s cubic-bezier(.34,1.4,.64,1)'; if (td > 110) done(); else sh.style.transform = ''; };
+  sh.addEventListener('touchend', sueltaT); sh.addEventListener('touchcancel', sueltaT);
   return o;
 }
 export function closeSheet() { const o = $('#sheet'); if (o) o.remove(); }
@@ -100,4 +116,18 @@ export function contarNumeros(root) {
     const paso = now => { const p = Math.min(1, (now - t0) / dur), v = Math.round(fin * (1 - Math.pow(1 - p, 3))); el.textContent = v.toLocaleString('es-CL'); if (p < 1) requestAnimationFrame(paso); else el.textContent = txt; };
     el.textContent = '0'; requestAnimationFrame(paso);
   });
+}
+
+// El libro que tocas «viaja» hasta la ficha en vez de aparecer de golpe.
+export function viajar(origen, abrir, destino = '#sheet .stagebook > *') {
+  if (reduce || !origen || !document.startViewTransition) return abrir();
+  let hecho = false;
+  const corre = () => { if (hecho) return; hecho = true; origen.style.viewTransitionName = ''; abrir(); const d = document.querySelector(destino); if (d) d.style.viewTransitionName = 'libro'; };
+  origen.style.viewTransitionName = 'libro';
+  try {
+    const vt = document.startViewTransition(corre);
+    [vt.ready, vt.finished].forEach(p => p?.catch(() => { }));
+    vt.finished?.finally(() => { document.querySelector(destino)?.style.removeProperty('view-transition-name'); }).catch(() => { });
+    setTimeout(corre, 350);
+  } catch { corre(); }
 }

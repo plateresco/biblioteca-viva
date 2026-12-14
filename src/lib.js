@@ -1,7 +1,7 @@
 import { setStatus } from './state.js';
 import { S, ST, cnt, byId, moveBook, moveToIndex, spineGeom, saveMeta, startManual, arrange, removePiso, reorderPisos, newId, pisoOf } from './state.js';
 import { P, setPref } from './prefs.js';
-import { $, $$, esc, ic, toast, toastAccion, reduce, openSheet, closeSheet, ilustVacia } from './ui.js';
+import { $, $$, esc, ic, toast, toastAccion, reduce, openSheet, closeSheet, ilustVacia, viajar } from './ui.js';
 import { openCover, openAdd, openSync } from './sheets.js';
 import { spineStyle, spineInner, spineStyleClass } from './spine.js';
 import { openScene } from './scene.js';
@@ -142,7 +142,7 @@ export function drawLib(ctx) {
     }
     if (isWide()) selectBook(id, ctx);
     else if (el.classList.contains('spine')) openScene(id, el, ctx);
-    else openCover(id, { openReader: ctx.openReader });
+    else viajar(el.querySelector('.cv, .lc'), () => openCover(id, { openReader: ctx.openReader }));
   };
   $$('.spine, .btile, .lrow', v).forEach(e => { e.onclick = () => open(+e.dataset.id, e); e.ondblclick = () => { if (isWide() && e.classList.contains('spine')) openScene(+e.dataset.id, e, ctx); }; });
   if (!v._drag) { v._drag = true; setupDrag(v, ctx); setupTip(v); setupSwipe(v); }

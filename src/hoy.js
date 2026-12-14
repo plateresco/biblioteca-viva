@@ -1,6 +1,6 @@
 import { S, ST, byId, coverUrl, addPages, addTime, saveBook, setStatus, today, MES } from './state.js';
 import { P, setPref } from './prefs.js';
-import { $, $$, esc, ic, toast, reduce, ilustVacia, openSheet, closeSheet } from './ui.js';
+import { $, $$, esc, ic, toast, reduce, ilustVacia, openSheet, closeSheet, viajar } from './ui.js';
 import { pagesToday, streak, weekDots, leftText, pace, minutesToday, fmtDur, lastReadOf, daysSince, usarGracia, graciasQuedan } from './metrics.js';
 import { reminderDue } from './reminder.js';
 import { sugerencias, FILTROS } from './sugerir.js';
@@ -102,7 +102,7 @@ export function drawHoy(ctx) {
     if (!sess.running) { sess.running = true; clearInterval(sess.iv); sess.iv = setInterval(() => { sess.sec++; const el = $('#tm'); if (el) el.textContent = fmt(sess.sec); }, 1000); }
     drawHoy(ctx); alSesion();
   });
-  $('.cv3', v)?.addEventListener('click', () => ctx.openSheet(cur.id));
+  $('.cv3', v)?.addEventListener('click', () => viajar($('.cv3 .rcov', v), () => ctx.openSheet(cur.id)));
   $('#sman', v)?.addEventListener('click', () => { sess.show = true; drawHoy(ctx); alSesion(); });
   $$('[data-r]', v).forEach(b => b.onclick = () => { const x = byId(+b.dataset.r); x.hasFile ? ctx.openReader(x.id) : ctx.openSheet(x.id); });
   $('#qlh', v)?.addEventListener('click', () => import('./tanda7.js').then(m => m.queLeoHoy(ctx)));

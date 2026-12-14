@@ -843,3 +843,8 @@ html[data-calma="si"] *,html[data-calma="si"] *::before,html[data-calma="si"] *:
 .grpb+.mlist{margin-top:6px}
 .mlist{gap:5px}.ml{padding:9px 12px;gap:12px}.ml .mi{width:32px;height:32px}.ml .mi svg.i{width:17px;height:17px}.ml .mt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .grp5{margin:12px 2px 6px}
+
+/* ============ Tanda 10 · D: movimiento ============ */
+::view-transition-group(libro){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+.overlay.cierra{animation:none;opacity:0;transition:opacity .2s ease-in;pointer-events:none}
+.overlay.cierra .sheet{animation:none;transform:translateY(100%)!important;transition:transform .21s cubic-bezier(.4,0,1,1)!important}

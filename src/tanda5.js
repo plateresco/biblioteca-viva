@@ -1,6 +1,7 @@
 // Tanda 5: datos automáticos y línea de tiempo, qué hay de nuevo, primeros pasos, escanear estantería, traducir, notas de voz,
 // fondos con frases, códigos QR, asistente opcional (Gemini) y catálogos OPDS.
 import qrcode from 'qrcode-generator';
+import { BUILD, CAMBIOS, verNovedades } from './novedades.js';
 import * as db from './db.js';
 import { S, byId, saveBook, saveMeta, addBook, saveNote, removeNote, newId, today } from './state.js';
 import { $, $$, esc, toast, openSheet, closeSheet } from './ui.js';
@@ -42,26 +43,6 @@ export const ERAS = [[-9999, 500, 'Antigüedad'], [500, 1500, 'Edad Media'], [15
 export const epocaDe = y => (ERAS.find(e => y >= e[0] && y < e[1]) || ERAS[5])[2];
 
 /* ================================================================== Qué hay de nuevo */
-export const BUILD = 24;
-export const CAMBIOS = [
-  { v: 24, t: 'Más allá del libro', l: [['NUEVO', 'Bienvenida de tres pasos la primera vez, con un clásico gratis para probar.'], ['NUEVO', 'Búsqueda con comandos: # etiquetas, @ autores y > páginas de la app, más tus búsquedas recientes.'], ['NUEVO', 'Modo viaje: elige los libros que llevas sin conexión, bájalos y libéralos al volver.'], ['NUEVO', 'Avisos con contexto: préstamos por vencer, plan atrasado, meta y horario de silencio.'], ['NUEVO', 'Widget de meta del día con anillo.'], ['MEJOR', 'Audiolibros con saltos de 30 segundos, marcadores con nota y el volumen que baja al dormirse.'], ['NUEVO', 'Cómics en modo viñeta: cada recuadro se acerca y se pasa con un toque.'], ['MEJOR', 'Los géneros que lees, en un gráfico con periodo a elegir.']] },
-  { v: 23, t: 'Pulido', l: [['ARREGLO', 'En Biblioteca el estado se elige en un solo botón y ya no queda cortado; los libros destacados al filtrar ya no se estiran.'], ['MEJOR', 'Frases con búsqueda y ajustes; desliza una frase a la izquierda para borrarla (con Deshacer) o a la derecha para compartirla.'], ['NUEVO', 'Gestos en el lector: doble toque marca la página y pellizcar cambia la letra.'], ['MEJOR', 'Botones que responden al presionar, pantallas que entran en cascada y cifras que suben hasta su valor.'], ['MEJOR', 'Más contraste en el tema Papel y zonas táctiles más grandes.'], ['MEJOR', 'Estantería y listas largas más ágiles; el Diagnóstico mide cuánto tarda cada pantalla.']] },
-  { v: 22, t: 'Leer mejor', l: [['NUEVO', 'Letra estilo Kindle (Literata) en el lector, ahora por defecto.'], ['NUEVO', 'Regla de línea, párrafo activo y ráfaga de palabras para concentrarte.'], ['NUEVO', '¿Qué leo hoy?: dos preguntas y te propongo un libro.'], ['NUEVO', 'Racha amable: días de gracia, meta por semana y pausa de vacaciones.'], ['NUEVO', 'Tu ritmo: calendario de calor del año y tu hora dorada.'], ['NUEVO', 'Etiquetas en tus frases, nube de temas y repaso por tema.'], ['NUEVO', 'Bingo de lectura del año.'], ['NUEVO', 'Exportar a Obsidian y frases en CSV; importar también desde StoryGraph.']] },
-  { v: 21, t: 'Diseño nuevo', l: [['NUEVO', 'Biblioteca con una sola fila de filtros y un botón «Filtros».'], ['NUEVO', 'Más ordenado en grupos, con buscador y favoritos.'], ['NUEVO', 'Hoy con anillo de meta, semana en puntos y sesión integrada.'], ['NUEVO', 'Barra inferior con píldora activa y botón «＋» para agregar.'], ['NUEVO', 'El color de cada libro tiñe Hoy y el lector.'], ['NUEVO', 'Temas Negro OLED, Papel y por horario; esquinas rectas y menos movimiento en Apariencia.'], ['MEJOR', 'Las hojas se cierran arrastrando desde el asa y su botón queda fijo abajo.']] },
-  { v: 20, t: 'Esta versión', l: [['NUEVO', 'Escanear una estantería con la cámara y agregar los libros que reconoce.'], ['NUEVO', 'Completar género, año y páginas desde Open Library, y una línea de tiempo por época.'], ['NUEVO', 'Traducir un párrafo o una palabra, con descarga del idioma para usar sin conexión.'], ['NUEVO', 'Notas de voz por libro, dictado a texto y cómo te sentiste en cada sesión de foco.'], ['NUEVO', 'Tus frases como fondo de pantalla, también diario.'], ['NUEVO', 'Compartir listas, planes de club y la app con códigos QR.'], ['NUEVO', 'Asistente opcional para explicar, resumir y hacer preguntas (con tu clave gratuita de Gemini).'], ['NUEVO', 'Catálogos OPDS propios, como Calibre en tu casa.'], ['NUEVO', 'Primeros pasos y esta hoja de novedades.']] },
-  { v: 19, t: 'Antes', l: [['NUEVO', 'Buscar en el texto de todos tus libros, sesiones de foco, plan de lectura y perfiles.'], ['NUEVO', 'Voz neuronal sin conexión y lectura asistida.'], ['MEJOR', 'La estantería dibuja más rápido con cientos de libros.']] },
-];
-export function avisarNovedades() {
-  const vista = LS('bv-novedades');
-  if (vista === null) { LS('bv-novedades', String(BUILD)); return; }       // instalación nueva: no hay nada que contar
-  if (+vista >= BUILD) return;
-  LS('bv-novedades', String(BUILD)); verNovedades(+vista);
-}
-export function verNovedades(desde = 0) {
-  const lista = desde ? CAMBIOS.filter(c => c.v > desde) : CAMBIOS;
-  openSheet(`<h3>Qué hay de nuevo</h3>${lista.map(c => `<div class="sub" style="margin-top:12px"><b>${esc(c.t)}</b></div><div class="nov5">${c.l.map(([k, x]) => `<div><i>${k}</i><span>${esc(x)}</span></div>`).join('')}</div>`).join('')}<div class="row" style="margin-top:16px"><button class="btn" data-x>Entendido</button></div>`);
-}
-
 /* ================================================================== Primeros pasos */
 export function pasosPrimeros() {
   return [
