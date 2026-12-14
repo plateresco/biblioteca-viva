@@ -9,6 +9,8 @@ import { iniciarBarras } from './barras.js';
 iniciarBarras();
 import { iniciarControles } from './controles.js';
 iniciarControles();
+import { iniciarNavegar } from './navegar.js';
+iniciarNavegar();
 import { drawLib, selectBook, isWide } from './lib.js';
 import { drawHoy } from './hoy.js';
 import { openCover, openAdd } from './sheets.js';

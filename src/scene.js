@@ -43,16 +43,18 @@ export function openScene(id, spineEl, ctx) {
   sibs.forEach((s, j) => { if (j < mine) s.style.setProperty('--sx', '-18px'); else if (j > mine) s.style.setProperty('--sx', '18px'); });
 
   // La perspectiva ensancha lo que se acerca y lo corre del punto de fuga: se compensa para que la portada caiga donde queremos.
-  const narrow = W < 620, P = 1000, ox = W * .5, oy = H * .38, z0 = -D / 2, zf = z0 + 190, k = P / (P - (zf + g.w / 2));
-  const targetX = narrow ? Math.max(92, Math.min(W * .3, 120)) : 128;
-  const targetCy = narrow ? H * .58 : H * .5;
+  const narrow = W < 620, P = 1000, ox = W * .5, oy = H * .38, z0 = -D / 2;
+  // en el teléfono la portada se acerca más: el ancho se ajusta a la pantalla sin que se salga por arriba
+  const kMax = narrow ? Math.max(1.2, Math.min(1.75, (W * .5) / D, (H * .44) / g.h)) : 0;
+  const zf = narrow ? P - P / kMax - g.w / 2 : z0 + 190, k = P / (P - (zf + g.w / 2));
+  const targetX = narrow ? W * .5 : 128;
+  const targetCy = narrow ? H * .33 : H * .5;
   const dx = ox + (targetX - ox) / k - rcx, dy = oy + (targetCy - oy) / k - rcy;
   sc = { id, el, root, spineEl, row, sibs, pose: { dx, dy, zf, z0 }, flipped: false, busy: true, closing: false, ctx, b };
   root.style.setProperty('--gx', (targetX / W * 100) + '%');
   cast.style.left = (targetX - 70) + 'px'; cast.style.top = (targetCy + (g.h * k) / 2 - 8) + 'px';
-  Object.assign(info.style, narrow
-    ? { left: '22px', right: '22px', top: `calc(env(safe-area-inset-top, 0px) + 28px)` }
-    : { left: (targetX + (D * k) / 2 + 44) + 'px', right: '24px', top: (H * .5 - 100) + 'px' });
+  if (narrow) info.classList.add('hoja');
+  else Object.assign(info.style, { left: (targetX + (D * k) / 2 + 44) + 'px', right: '24px', top: (H * .5 - 100) + 'px' });
   const st = ST[b.s], pct = Math.round((b.r || 0) / b.p * 100);
   info.innerHTML = `<h3>${esc(b.t)}</h3><div class="au">${esc(b.a)}</div>
     <div class="st" style="--c:${st.c}"><i></i>${st.n} · ${esc(b.f)}</div>

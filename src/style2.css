@@ -882,3 +882,22 @@ label.chk,label.chk2{gap:12px;align-items:center}
 .ptabs[data-pil] button[aria-selected="true"],.seg2[data-pil] button[aria-pressed="true"]{background:transparent;box-shadow:none}
 #reader .ptabs .pil{background:var(--rb)}
 .opts .seg[data-pil] button[aria-selected="true"]{background:transparent}.opts .seg .pil{background:var(--accent)}
+
+/* ============ Tanda 11 · B: título que se encoge, manija y libro a mano ============ */
+.screen{position:relative}
+.view .apphead{padding-top:max(26px,calc(env(safe-area-inset-top) + 14px))}
+.view .apphead h2{font-size:30px}
+.mini{position:absolute;left:0;right:0;top:0;z-index:6;padding:max(12px,env(safe-area-inset-top)) 18px 10px;font:400 18px var(--f-display);background:var(--surface);color:var(--ink);border-bottom:1px solid var(--line);opacity:0;transform:translateY(-8px);pointer-events:none;transition:opacity .2s,transform .25s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini.on{opacity:1;transform:none}
+.riel{position:absolute;right:0;top:70px;bottom:14px;width:28px;z-index:7;touch-action:none;cursor:grab;opacity:0;transition:opacity .25s;pointer-events:none}
+.riel.on{opacity:1;pointer-events:auto}.riel[hidden]{display:none}
+.riel i{position:absolute;right:3px;top:0;width:6px;height:54px;border-radius:6px;background:var(--r-accent);transition:width .15s}.riel.drag i{width:12px}
+.burbuja{position:absolute;right:38px;z-index:7;margin-top:8px;padding:10px 16px;border-radius:var(--r-l);background:var(--r-accent);color:var(--r-accent-ink);font:700 14px var(--f-body);white-space:nowrap;box-shadow:var(--s2);opacity:0;transform:scale(.85);transform-origin:right center;pointer-events:none;transition:opacity .15s,transform .15s}
+.burbuja.on{opacity:1;transform:none}
+#scene .info.hoja{left:0;right:0;bottom:0;padding:20px 20px calc(18px + env(safe-area-inset-bottom));background:#16262A;border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -18px 40px rgba(0,0,0,.45);transform:translateY(100%);transition:transform .36s cubic-bezier(.2,.8,.2,1)}
+#scene.on .info.hoja{transform:none;transition-delay:.3s}
+#scene .info.hoja>*{transform:none}
+#scene .info.hoja .pb{max-width:none}
+#scene .info.hoja .row{display:flex;flex-wrap:wrap}
+#scene .info.hoja .bt{justify-content:center;flex:1}
+#scene .info.hoja .bt:first-child{flex-basis:100%;padding:14px}
