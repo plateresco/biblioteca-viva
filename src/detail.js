@@ -1,4 +1,5 @@
 // Panel de ficha del libro seleccionado (se ve en pantallas anchas, a la derecha de la estantería).
+import { forma } from './formas.js';
 import { pl } from './plural.js';
 import { S, ST, byId, coverUrl } from './state.js';
 import { $, esc, ic } from './ui.js';
@@ -13,7 +14,7 @@ export function drawDetail(ctx) {
   if (!b) { d.innerHTML = `<div class="dpempty">Elige un libro de la estantería para ver aquí su ficha.</div>`; return; }
   const cu = coverUrl(b), pct = Math.round((b.r || 0) / b.p * 100), st = ST[b.s];
   const cols = (b.cols || []).map(id => S.meta.cols.find(c => c.id === id)?.n).filter(Boolean);
-  d.innerHTML = `<div class="dp"><div class="dc"><div class="dcov" style="--c1:${b.c1 || '#555'};${cu ? `--art:url('${cu}')` : ''}">${cu ? '' : `<span>${esc(b.t)}</span>`}</div>
+  d.innerHTML = `<div class="dp"><div class="dc"><div class="dcov" style="--c1:${b.c1 || '#555'};--forma:${forma(b)};${cu ? `--art:url('${cu}')` : ''}">${cu ? '' : `<span>${esc(b.t)}</span>`}</div>
     <div><h3>${esc(b.t)}</h3><div class="au">${esc(b.a)}</div><span class="spill" style="--c:${st.c}"><i></i>${st.n} · ${b.p} págs.</span>${b.rating ? `<div style="margin-top:8px">${starsHTML(b.rating)}</div>` : ''}</div></div>
     <div class="pbar" style="margin-top:14px"><i style="width:${pct}%"></i></div><div class="small" style="margin-top:4px;color:var(--r-muted)">${b.r || 0} de ${pl(b.p, 'página', 'páginas')}</div>
     ${b.syn ? `<p>${esc(b.syn)}</p>` : ''}

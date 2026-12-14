@@ -1,3 +1,4 @@
+import { forma } from './formas.js';
 import { pl } from './plural.js';
 import { setStatus } from './state.js';
 import { S, ST, cnt, byId, moveBook, moveToIndex, spineGeom, saveMeta, startManual, arrange, removePiso, reorderPisos, newId, pisoOf } from './state.js';
@@ -76,9 +77,9 @@ export function drawLib(ctx) {
         <div class="shelf h-${p.h || 'normal'} ${u.reorder ? 'reorder' : ''}" data-p="${p.id}">${conSeries(bs, b => spineHTML(b, spineGeom(b).h > (PISO_H[p.h] || 196) - 14 ? 'big' : '')) || '<div class="empty">Piso vacío. Mantén presionado un libro y arrástralo hasta aquí.</div>'}${p.o ? OBJ[p.o] : ''}<i class="bookend"></i></div><div class="board"></div></section>`;
     }).join('') + `<button class="addp" id="addp">${ic('plus')} Agregar piso</button>`;
   } else if (view === 'grid') {
-    body = `<div class="cgrid">${lista().map(b => { const cu = coverUrl(b); return `<button class="btile ${u.sel === b.id ? 'sel' : ''} ${dimmed(b) ? 'dim' : ''}" data-id="${b.id}"><span class="cv" style="--c1:${b.c1 || '#555'};${cu ? `--art:url('${cu}')` : ''}">${cu ? '' : `<span>${esc(b.t)}</span>`}</span><b>${esc(b.t)}</b><small>${esc(b.a)}</small><i class="tp" style="--w:${Math.round((b.r || 0) / b.p * 100)}%;--sc:${ST[b.s].c}"></i></button>`; }).join('')}</div>`;
+    body = `<div class="cgrid">${lista().map(b => { const cu = coverUrl(b); return `<button class="btile ${u.sel === b.id ? 'sel' : ''} ${dimmed(b) ? 'dim' : ''}" data-id="${b.id}"><span class="cv" style="--c1:${b.c1 || '#555'};--forma:${forma(b)};${cu ? `--art:url('${cu}')` : ''}">${cu ? '' : `<span>${esc(b.t)}</span>`}</span><b>${esc(b.t)}</b><small>${esc(b.a)}</small><i class="tp" style="--w:${Math.round((b.r || 0) / b.p * 100)}%;--sc:${ST[b.s].c}"></i></button>`; }).join('')}</div>`;
   } else {
-    body = `<div class="lrows">${lista().map(b => { const cu = coverUrl(b); return `<button class="lrow ${u.sel === b.id ? 'sel' : ''} ${dimmed(b) ? 'dim' : ''}" data-id="${b.id}"><span class="lc" style="--c1:${b.c1 || '#555'};${cu ? `--art:url('${cu}')` : ''}"></span><span class="lt"><b>${esc(b.t)}</b><small>${esc(b.a)}</small></span><span class="spill" style="--c:${ST[b.s].c}"><i></i>${ST[b.s].n}</span><span class="lp">${b.p} págs.</span><span class="lb2"><i style="width:${Math.round((b.r || 0) / b.p * 100)}%"></i></span></button>`; }).join('')}</div>`;
+    body = `<div class="lrows">${lista().map(b => { const cu = coverUrl(b); return `<button class="lrow ${u.sel === b.id ? 'sel' : ''} ${dimmed(b) ? 'dim' : ''}" data-id="${b.id}"><span class="lc" style="--c1:${b.c1 || '#555'};--forma:${forma(b)};${cu ? `--art:url('${cu}')` : ''}"></span><span class="lt"><b>${esc(b.t)}</b><small>${esc(b.a)}</small></span><span class="spill" style="--c:${ST[b.s].c}"><i></i>${ST[b.s].n}</span><span class="lp">${b.p} págs.</span><span class="lb2"><i style="width:${Math.round((b.r || 0) / b.p * 100)}%"></i></span></button>`; }).join('')}</div>`;
   }
   const cols = [...S.meta.cols, ...smart().map(x => ({ id: 's:' + x.id, n: '✦ ' + x.n }))];
   v.innerHTML = `<div class="glow"></div>

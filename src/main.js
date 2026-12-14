@@ -5,6 +5,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { S, load, onChange, byId } from './state.js';
 import { P, setPref, THEMES } from './prefs.js';
 import { $, $$, ic, reduce, contarNumeros } from './ui.js';
+import { iniciarFormas } from './formas.js';
 import { iniciarBarras } from './barras.js';
 iniciarBarras();
 import { iniciarControles } from './controles.js';
@@ -115,6 +116,7 @@ async function autoStart() {
   try { await connect(false); await syncNow(); } catch { /* sin sesión: se retoma al tocar la nube */ }
 }
 load().then(() => {
+  iniciarFormas();
   if (!S.books.length) S.ui.tab = 'lib'; shell(); go(S.ui.tab); autoStart(); checkReminder(ctx);
   // Los títulos de los lomos se miden con la tipografía real: al terminar de cargar las fuentes se vuelven a calcular.
   Promise.all(['600 12px Figtree', '700 12px Figtree', '400 12px "Young Serif"', 'italic 500 12px Newsreader'].map(f => document.fonts.load(f).catch(() => { })))

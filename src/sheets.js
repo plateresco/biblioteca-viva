@@ -1,3 +1,4 @@
+import { forma } from './formas.js';
 import { pl } from './plural.js';
 import { importarDocumento, tipoDe, importarAudio } from './documentos.js';
 import { abrirCatalogo, disponible as hayCatalogo } from './catalogo.js';
@@ -10,7 +11,7 @@ import { getClientId, setClientId, isEnabled, lastSync, hasToken, connect, syncN
 
 export function coverFace(b, cls = 'cover') {
   const u = coverUrl(b);
-  const style = `--c1:${b.c1 || '#555'};--tx:${b.dark === false ? '#1b1b1b' : '#F6F0E2'}`;
+  const style = `--forma:${forma(b)};--c1:${b.c1 || '#555'};--tx:${b.dark === false ? '#1b1b1b' : '#F6F0E2'}`;
   if (u) return `<div class="${cls} img" style="${style}"><img src="${u}" alt="Portada de ${esc(b.t)}"></div>`;
   return `<div class="${cls}" style="${style}"><small>${esc(b.f)}</small><b>${esc(b.t)}</b><small>${esc(b.a)}</small></div>`;
 }

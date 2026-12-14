@@ -1,4 +1,5 @@
 // Más cifras: velocidad por libro, géneros, comparación con el año pasado y libro del mes.
+import { forma } from './formas.js';
 import { pl } from './plural.js';
 import { S, MES, coverUrl } from './state.js';
 import { $, esc, toast } from './ui.js';
@@ -30,7 +31,7 @@ export function htmlMasCifras() {
     <div class="card"><h3>Velocidad por libro</h3><div class="sub">Páginas por hora, según tu tiempo de lectura</div>
       ${vel.length ? vel.map(x => `<div class="vrow2"><span>${esc(x.b.t.slice(0, 26))}</span><div class="pbar"><i style="width:${x.v / vmax * 100}%"></i></div><b>${x.v}</b></div>`).join('') : '<div class="sub" style="margin-top:8px">Aparece cuando lees con el lector abierto o con una sesión de lectura.</div>'}</div>
     ${htmlGenero()}
-    <div class="card"><h3>Libro del mes</h3>${mes ? `<div class="resume" style="margin-top:8px"><span class="rcov" style="--c1:${mes.b.c1 || '#555'};${coverUrl(mes.b) ? `--art:url('${coverUrl(mes.b)}')` : ''}"></span><div style="min-width:0;flex:1"><b>${esc(mes.b.t)}</b><span>${pl(mes.p, 'página', 'páginas')} en ${MES[now.getMonth()]}</span></div></div><button class="go" id="shm" style="margin-top:8px">Compartir como imagen</button>` : '<div class="sub" style="margin-top:8px">Cuando leas este mes, aquí aparece el que más páginas lleva.</div>'}</div></div>`;
+    <div class="card"><h3>Libro del mes</h3>${mes ? `<div class="resume" style="margin-top:8px"><span class="rcov" style="--c1:${mes.b.c1 || '#555'};--forma:${forma(mes.b)};${coverUrl(mes.b) ? `--art:url('${coverUrl(mes.b)}')` : ''}"></span><div style="min-width:0;flex:1"><b>${esc(mes.b.t)}</b><span>${pl(mes.p, 'página', 'páginas')} en ${MES[now.getMonth()]}</span></div></div><button class="go" id="shm" style="margin-top:8px">Compartir como imagen</button>` : '<div class="sub" style="margin-top:8px">Cuando leas este mes, aquí aparece el que más páginas lleva.</div>'}</div></div>`;
 }
 
 // Géneros: gráfico circular con el periodo a elegir; al tocar un género se ve su cantidad al centro.
