@@ -848,3 +848,37 @@ html[data-calma="si"] *,html[data-calma="si"] *::before,html[data-calma="si"] *:
 ::view-transition-group(libro){animation-duration:.36s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
 .overlay.cierra{animation:none;opacity:0;transition:opacity .2s ease-in;pointer-events:none}
 .overlay.cierra .sheet{animation:none;transform:translateY(100%)!important;transition:transform .21s cubic-bezier(.4,0,1,1)!important}
+
+/* ============ Tanda 11 · A: números claros y controles como los de Android ============ */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:44px;height:26px;border-radius:var(--r-pill);background:color-mix(in srgb,currentColor 18%,transparent);position:relative;flex:none;margin:0;cursor:pointer;transition:background-color .25s;vertical-align:middle}
+input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:var(--s1);transition:transform .25s cubic-bezier(.34,1.3,.64,1),width .15s}
+input[type=checkbox]:checked{background:var(--accent)}
+input[type=checkbox]:checked::after{transform:translateX(18px)}
+input[type=checkbox]:active::after{width:24px}
+input[type=checkbox]:checked:active::after{transform:translateX(14px)}
+input[type=checkbox]:disabled{opacity:.45}
+label.chk,label.chk2{gap:12px;align-items:center}
+.sel{display:flex;min-width:0;cursor:pointer;position:relative}
+.sel>select{flex:1;min-width:0;width:100%;pointer-events:none}
+.lst{position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .18s}
+.lst.fuera{opacity:0;transition:opacity .18s}
+.lst-hoja{width:100%;max-width:560px;max-height:72%;display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-radius:var(--r-xl) var(--r-xl) 0 0;padding:8px 14px calc(14px + env(safe-area-inset-bottom));animation:lstsube .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes lstsube{from{transform:translateY(60px)}to{transform:none}}
+.lst.fuera .lst-hoja{transform:translateY(100%);transition:transform .18s ease-in}
+.lst-asa{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 10px}
+.lst h3{margin:0 4px 10px;font:400 18px var(--f-display)}
+.lst-ops{overflow:auto;display:grid;gap:4px}
+.lst-ops button{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:10px 14px;border-radius:var(--r-m);text-align:left;color:inherit;font-size:14px;font-weight:500}
+.lst-ops button i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}
+.lst-ops button[aria-selected="true"]{background:var(--surface2);font-weight:700}
+.lst-ops button[aria-selected="true"] i{border:6px solid var(--accent)}
+:where(.btn,.ml,.grpb,.hoymas){position:relative}
+.btn,.ml,.grpb,.hoymas{overflow:hidden}
+.onda{position:absolute;border-radius:50%;background:currentColor;opacity:.18;transform:scale(0);animation:onda .55s ease-out forwards;pointer-events:none}
+@keyframes onda{to{transform:scale(1);opacity:0}}
+:where(.ptabs,.seg,.seg2){position:relative}
+.ptabs>button,.seg>button,.seg2>button{position:relative;z-index:1}
+.pil{position:absolute;left:0;top:0;border-radius:var(--r-m);pointer-events:none;background:var(--surface);box-shadow:var(--s1);transition:transform .36s cubic-bezier(.34,1.3,.64,1),width .25s;z-index:0;opacity:0}
+.ptabs[data-pil] button[aria-selected="true"],.seg2[data-pil] button[aria-pressed="true"]{background:transparent;box-shadow:none}
+#reader .ptabs .pil{background:var(--rb)}
+.opts .seg[data-pil] button[aria-selected="true"]{background:transparent}.opts .seg .pil{background:var(--accent)}

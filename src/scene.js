@@ -1,4 +1,5 @@
 // Escena 3D de la biblioteca: sacar el libro del estante, mostrar su portada, darle la vuelta y volver a guardarlo.
+import { pl } from './plural.js';
 import { S, ST, byId, coverUrl, spineGeom } from './state.js';
 import { $, esc, ic, reduce } from './ui.js';
 import { spineInner, spineStyle, spineStyleClass } from './spine.js';
@@ -29,7 +30,7 @@ export function openScene(id, spineEl, ctx) {
     <div class="bk" style="left:${r.left - app.left}px;top:${r.top}px;--w:${g.w}px;--h:${g.h}px;--d:${D}px;--c1:${b.c1 || '#555'}" aria-hidden="true">
       <div class="face f-sp"><div class="spine ${spineStyleClass(b)}" style="${spineStyle(b)}">${spineInner(b)}</div></div>
       <div class="face f-cv">${u ? `<img src="${u}" alt="">` : `<span class="ca">${esc(b.f)}</span><span class="cl">${esc(b.t)}</span><span class="ca">${esc(b.a)}</span>`}</div>
-      <div class="face f-lf"><span class="ca">Sinopsis</span><p class="syn">${esc(syn)}</p><span class="ca">${b.p} páginas</span></div>
+      <div class="face f-lf"><span class="ca">Sinopsis</span><p class="syn">${esc(syn)}</p><span class="ca">${pl(b.p, 'página', 'páginas')}</span></div>
       <div class="face f-bk"></div><div class="face f-tp"></div><div class="face f-bt"></div></div>
     <div class="info"></div>`;
   document.body.appendChild(root);
@@ -55,7 +56,7 @@ export function openScene(id, spineEl, ctx) {
   const st = ST[b.s], pct = Math.round((b.r || 0) / b.p * 100);
   info.innerHTML = `<h3>${esc(b.t)}</h3><div class="au">${esc(b.a)}</div>
     <div class="st" style="--c:${st.c}"><i></i>${st.n} · ${esc(b.f)}</div>
-    <div><div class="pb"><i style="width:${pct}%"></i></div><div class="pg">${b.r || 0} de ${b.p} páginas</div></div>
+    <div><div class="pb"><i style="width:${pct}%"></i></div><div class="pg">${b.r || 0} de ${pl(b.p, 'página', 'páginas')}</div></div>
     <div class="row">${b.hasFile ? `<button class="bt" data-a="read">${ic('book')}${b.progress > 0 && b.s !== 'leido' ? 'Continuar' : 'Abrir en el lector'}</button>` : `<button class="bt" data-a="sheet">Ficha y avance</button>`}
       <button class="bt g" data-a="flip">Ver contraportada</button>${b.hasFile ? '<button class="bt g" data-a="sheet">Ficha</button>' : ''}<button class="bt g" data-a="close">Cerrar</button></div>`;
   info.addEventListener('click', e => {

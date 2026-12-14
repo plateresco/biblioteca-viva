@@ -1,4 +1,5 @@
 // Tanda 7: ¿Qué leo hoy?, racha amable, calendario de calor y hora dorada, nube de temas, bingo de lectura y exportar a Obsidian.
+import { pl } from './plural.js';
 import { S, ST, byId, saveMeta, today } from './state.js';
 import { P, setPref } from './prefs.js';
 import { $, $$, esc, toast, openSheet, closeSheet } from './ui.js';
@@ -114,9 +115,9 @@ let anioVer = new Date().getFullYear();
 
 export const MENU7 = [
   ['quehoy', 'Qué leo hoy', () => 'Dos preguntas y te propongo un libro', 'spark'],
-  ['racha', 'Racha y hábito', () => `Racha de ${streak()} días · ${graciasQuedan()} gracias este mes`, 'flame'],
+  ['racha', 'Racha y hábito', () => `Racha de ${pl(streak(), 'día', 'días')} · ${graciasQuedan()} gracias este mes`, 'flame'],
   ['ritmo', 'Tu ritmo', () => 'Calendario del año y tu hora dorada', 'chart'],
-  ['temas', 'Temas de tus frases', () => { const n = todasEtiquetas().length; return n ? `${n} etiquetas` : 'Etiqueta tus frases para verlas por tema'; }, 'tag'],
+  ['temas', 'Temas de tus frases', () => { const n = todasEtiquetas().length; return n ? `${pl(n, 'etiqueta', 'etiquetas')}` : 'Etiqueta tus frases para verlas por tema'; }, 'tag'],
   ['bingo', 'Bingo de lectura', () => { const e = estadoBingo(); return `${e.filter(x => x.hecho).length} de 16 casillas`; }, 'star'],
   ['respaldo2', 'Exportar tus notas', () => 'Obsidian, Notion y hojas de cálculo', 'upload'],
 ];
@@ -131,9 +132,9 @@ export const PAGES7 = {
     const p = S.meta.pausa, activa = p && p.hasta >= today(), meta = P.metaSemana || 5;
     b.innerHTML = bloque('Racha', 'Un día sin leer no tiene por qué romperla.', `<div class="rpair" style="margin-top:12px"><div><b>${streak()}</b><span>días de racha</span></div><div><b>${bestStreak()}</b><span>tu mejor racha</span></div></div>`)
       + bloque('Días de gracia', `Tienes ${GRACIAS_MES} al mes. Úsalos tocando un día vacío en «Esta semana» de Hoy: la racha sigue.`, `<div style="font:400 26px var(--f-display);margin-top:8px">${graciasQuedan()} de ${GRACIAS_MES} <span class="sub">este mes (${graciasUsadas()} usadas)</span></div>`)
-      + bloque('Meta de la semana', 'Cuántos días quieres leer a la semana. Es una guía, no una obligación.', `<div class="row" id="rm" style="gap:6px;margin-top:10px">${[3, 4, 5, 6, 7].map(n => `<button class="chip" data-m="${n}" aria-pressed="${meta === n}">${n} días</button>`).join('')}</div>`)
+      + bloque('Meta de la semana', 'Cuántos días quieres leer a la semana. Es una guía, no una obligación.', `<div class="row" id="rm" style="gap:6px;margin-top:10px">${[3, 4, 5, 6, 7].map(n => `<button class="chip" data-m="${n}" aria-pressed="${meta === n}">${pl(n, 'día', 'días')}</button>`).join('')}</div>`)
       + bloque('Pausa de vacaciones', activa ? `La racha está en pausa hasta el ${p.hasta.split('-').reverse().join('/')}.` : 'Si vas a viajar o descansar, congela la racha hasta 14 días.',
-        activa ? '<div class="row" style="margin-top:12px"><button class="btn ghost" id="pfin">Terminar la pausa</button></div>' : `<div class="row" id="pd" style="gap:6px;margin-top:10px">${[3, 7, 14].map(n => `<button class="btn ghost" data-d="${n}">${n} días</button>`).join('')}</div>`);
+        activa ? '<div class="row" style="margin-top:12px"><button class="btn ghost" id="pfin">Terminar la pausa</button></div>' : `<div class="row" id="pd" style="gap:6px;margin-top:10px">${[3, 7, 14].map(n => `<button class="btn ghost" data-d="${n}">${pl(n, 'día', 'días')}</button>`).join('')}</div>`);
     $$('#rm [data-m]', b).forEach(x => x.onclick = () => { setPref('metaSemana', +x.dataset.m); redraw(); });
     $$('#pd [data-d]', b).forEach(x => x.onclick = async () => { const f = new Date(); f.setDate(f.getDate() + +x.dataset.d); S.meta.pausa = { desde: today(), hasta: iso(f) }; await saveMeta(); toast('Racha en pausa. ¡Buen descanso!'); redraw(); });
     $('#pfin', b)?.addEventListener('click', async () => { S.meta.pausa = null; await saveMeta(); redraw(); });
@@ -147,9 +148,9 @@ export const PAGES7 = {
     const mejorDia = dias.reduce((m, f) => (pg[f] || 0) > (pg[m] || 0) ? f : m, dias[0]);
     const mes = Array(12).fill(0); dias.forEach(f => { mes[+f.slice(5, 7) - 1] += pg[f] || 0; }); const mejorMes = mes.indexOf(Math.max(...mes));
     const hr = Array(24).fill(0); for (const l of S.log) for (const [h, s] of Object.entries(l.hours || {})) hr[+h] += s; const tot = hr.reduce((a, x) => a + x, 0), mx = Math.max(...hr), hd = hr.indexOf(mx);
-    b.innerHTML = bloque(`Tu ${anioVer}`, `${leidos} días de lectura · ${totalAnio.toLocaleString('es-CL')} páginas`, `<div class="row" style="gap:6px;margin:10px 0"><button class="btn ghost" id="ya" aria-label="Año anterior">‹</button><b style="align-self:center">${anioVer}</b><button class="btn ghost" id="ys" aria-label="Año siguiente" ${anioVer >= new Date().getFullYear() ? 'disabled' : ''}>›</button></div>
+    b.innerHTML = bloque(`Tu ${anioVer}`, `${pl(leidos, 'día', 'días')} de lectura · ${pl(totalAnio.toLocaleString('es-CL'), 'página', 'páginas')}`, `<div class="row" style="gap:6px;margin:10px 0"><button class="btn ghost" id="ya" aria-label="Año anterior">‹</button><b style="align-self:center">${anioVer}</b><button class="btn ghost" id="ys" aria-label="Año siguiente" ${anioVer >= new Date().getFullYear() ? 'disabled' : ''}>›</button></div>
         <div class="heat5" id="ht">${dias.map((f, i) => `<i class="l${q(f)}" data-f="${f}" ${i === 0 ? `style="grid-row-start:${off + 1}"` : ''}></i>`).join('')}</div><div class="rw5"><span>ene</span><span>abr</span><span>jul</span><span>oct</span><span>dic</span></div><div class="small" id="hs" style="margin-top:8px">Toca un día para ver sus páginas.</div>`)
-      + bloque('Datos curiosos', '', leidos ? `<div class="small" style="line-height:1.7;margin-top:6px">Tu mejor día fue el ${+mejorDia.slice(8)} de ${MESES[+mejorDia.slice(5, 7) - 1]} con ${pg[mejorDia]} páginas.<br>Tu mejor mes: ${MESES[mejorMes]} (${mes[mejorMes]} páginas).</div>` : '<div class="small" style="margin-top:6px">Aún no hay lecturas en este año.</div>')
+      + bloque('Datos curiosos', '', leidos ? `<div class="small" style="line-height:1.7;margin-top:6px">Tu mejor día fue el ${+mejorDia.slice(8)} de ${MESES[+mejorDia.slice(5, 7) - 1]} con ${pl(pg[mejorDia], 'página', 'páginas')}.<br>Tu mejor mes: ${MESES[mejorMes]} (${pl(mes[mejorMes], 'página', 'páginas')}).</div>` : '<div class="small" style="margin-top:6px">Aún no hay lecturas en este año.</div>')
       + bloque('Tu hora dorada', tot > 600 ? 'Cuándo lees más tiempo, según tus sesiones.' : 'Se calcula con el tiempo de tus sesiones de lectura. Aún hay pocos datos.', tot > 600 ? `<div class="hours5">${hr.map((v, i) => `<i class="${i === hd ? 'b' : ''}" style="height:${4 + v / mx * 56}px" title="${i} h"></i>`).join('')}</div><div class="rw5"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
         <div class="small" style="margin-top:8px">Lees más entre las ${hd} y las ${hd + 1} h (${Math.round(hr[hd] / tot * 100)} % de tu tiempo).</div><div class="row" style="margin-top:12px"><button class="btn ghost" id="hrm">Avisarme a las ${String(hd).padStart(2, '0')}:00</button></div>` : '');
     $('#ya', b).onclick = () => { anioVer--; redraw(); }; $('#ys', b).onclick = () => { anioVer++; redraw(); };

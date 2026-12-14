@@ -1,3 +1,4 @@
+import { pl } from './plural.js';
 import { S, byId, removeNote, saveNote, coverUrl } from './state.js';
 import { P, setPref } from './prefs.js';
 import { $, $$, esc, ic, toast, toastAccion, openSheet, closeSheet, ilustVacia } from './ui.js';
@@ -31,7 +32,7 @@ export function drawFrases(ctx) {
   v.innerHTML = `<div class="apphead"><div><h2>Mis frases</h2><div class="sub">${all.length} ${all.length === 1 ? 'frase guardada' : 'frases guardadas'}</div></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end">${all.length ? `<button class="btn ghost" id="exq">Exportar</button>` : ''}${pendientes().length >= 1 && all.length >= 3 ? `<button class="btn ghost" id="rpq">Repasar</button>` : ''}${window.AndroidApp?.escanearPagina ? `<button class="btn ghost" id="scp">${ic('camera')}Escanear</button>` : ''}<button class="btn" id="nq">${ic('plus')}Nueva</button></div></div><div class="pad">
    ${all.length ? `<div class="fbar2"><input id="qs" type="search" value="${esc(qtext)}" placeholder="Buscar en frases, libros y etiquetas" aria-label="Buscar en tus frases"><button class="iconbtn" id="qaj" aria-label="Ajustes de la lista">${ic('menu')}${tpl !== 'papel' || qbook ? '<i class="fdot" style="position:absolute;top:6px;right:6px"></i>' : ''}</button></div>
    ${tags.length ? `<div class="row" id="qtg" style="gap:6px;padding:0 18px 10px;overflow-x:auto;flex-wrap:nowrap"><button class="chip" data-tg="" aria-pressed="${!qtag}">Todas</button>${tags.map(([t, c]) => `<button class="chip" data-tg="${esc(t)}" aria-pressed="${qtag === t}">#${esc(t)} <em>${c}</em></button>`).join('')}</div>` : ''}
-   ${(qtext || qbook || qtag) ? `<div class="sub" style="padding:0 18px 8px">${f.length} de ${all.length} frases</div>` : ''}
+   ${(qtext || qbook || qtag) ? `<div class="sub" style="padding:0 18px 8px">${f.length} de ${pl(all.length, 'frase', 'frases')}</div>` : ''}
    <div class="masonry" id="quotes">${f.map(n => card(n)).join('') || `<div class="note">Ninguna frase coincide con tu búsqueda.</div>`}</div>`
    : `<div class="card onb">${ilustVacia()}<h3>Aún no tienes frases</h3><div class="sub">Mientras lees un EPUB, selecciona un texto y elige un color: queda subrayado y aparece aquí. También puedes escribir frases de libros de papel con «Nueva».</div></div>`}
   </div>`;

@@ -1,4 +1,5 @@
 // Tanda 9: bienvenida de tres pasos, modo viaje y avisos con contexto.
+import { pl } from './plural.js';
 import { S, byId } from './state.js';
 import { P, setPref } from './prefs.js';
 import { $, $$, esc, toast } from './ui.js';
@@ -69,7 +70,7 @@ async function paginaViaje(b, ctx, redraw) {
   });
   $('#vjlib', b)?.addEventListener('click', async () => {
     let q = 0; for (const id of bajados()) { const bk = byId(id); if (bk && sePuedeQuitar(bk)) { try { await quitarLocal(bk); q++; } catch { } } }
-    LS('bv-viaje-bajados', null); toast(q ? `Liberados ${q} libros de este teléfono` : 'No había nada que liberar'); redraw();
+    LS('bv-viaje-bajados', null); toast(q ? `Liberados ${pl(q, 'libro', 'libros')} de este teléfono` : 'No había nada que liberar'); redraw();
   });
 }
 

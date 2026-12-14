@@ -1,4 +1,5 @@
 // Recuerdos: «Un año atrás» (qué leías por estas fechas) y «Antes de seguir» (un recordatorio hecho con tus propios subrayados).
+import { pl } from './plural.js';
 import { S, today } from './state.js';
 import { lastReadOf, daysSince } from './metrics.js';
 import { $, esc, openSheet, closeSheet } from './ui.js';
@@ -20,7 +21,7 @@ export function antesDeSeguir(b) {
   const ns = S.notes.filter(n => n.bookId === b.id).sort((a, z) => (z.createdAt || 0) - (a.createdAt || 0)).slice(0, 3);
   if (!ns.length) return;
   b.antesT = Date.now();
-  const o = openSheet(`<h3>Antes de seguir</h3><div class="sub">Lo dejaste hace ${dias} días, en el ${Math.round(b.progress * 100)} % del libro. Esto es lo último que guardaste:</div>
+  const o = openSheet(`<h3>Antes de seguir</h3><div class="sub">Lo dejaste hace ${pl(dias, 'día', 'días')}, en el ${Math.round(b.progress * 100)} % del libro. Esto es lo último que guardaste:</div>
     <div style="display:grid;gap:10px;margin:14px 0">${ns.map(n => `<div class="recap2">«${esc(n.text.slice(0, 200))}${n.text.length > 200 ? '…' : ''}»${n.comment ? `<div class="small" style="margin-top:6px"><b>Tu nota:</b> ${esc(n.comment)}</div>` : ''}</div>`).join('')}</div>
     <div class="row"><button class="btn" id="asg">Continuar leyendo</button></div>`);
   $('#asg', o).onclick = closeSheet;

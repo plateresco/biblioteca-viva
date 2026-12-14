@@ -1,4 +1,5 @@
 // Tu año en libros: tarjetas que se arman con tu historial y se comparten como imagen.
+import { pl } from './plural.js';
 import { S, today } from './state.js';
 import { P } from './prefs.js';
 import { $, $$, esc, openSheet, toast } from './ui.js';
@@ -30,12 +31,12 @@ export function resumenAnio(yr = new Date().getFullYear()) {
 
 function tarjetas(r) {
   const T = [];
-  T.push({ g: ['#1E6F66', '#0f3b3a'], k: `Tu ${r.yr} en libros`, big: String(r.fin.length), p: `${r.fin.length === 1 ? 'libro terminado' : 'libros terminados'} · ${fmt(r.pages)} páginas${r.horas ? ` · ${r.horas} horas de lectura` : ''}.` });
-  if (r.mejorMes >= 0) T.push({ g: ['#8E2F2A', '#3d1412'], k: 'Tu mes más lector', big: MESES[r.mejorMes][0].toUpperCase() + MESES[r.mejorMes].slice(1), p: `Leíste ${fmt(r.mes[r.mejorMes])} páginas.${r.peorMes >= 0 && r.peorMes !== r.mejorMes ? ` Tu mes más tranquilo fue ${MESES[r.peorMes]}.` : ''}`, mes: r.mes, top: r.mejorMes });
+  T.push({ g: ['#1E6F66', '#0f3b3a'], k: `Tu ${r.yr} en libros`, big: String(r.fin.length), p: `${r.fin.length === 1 ? 'libro terminado' : 'libros terminados'} · ${pl(fmt(r.pages), 'página', 'páginas')}${r.horas ? ` · ${pl(r.horas, 'hora', 'horas')} de lectura` : ''}.` });
+  if (r.mejorMes >= 0) T.push({ g: ['#8E2F2A', '#3d1412'], k: 'Tu mes más lector', big: MESES[r.mejorMes][0].toUpperCase() + MESES[r.mejorMes].slice(1), p: `Leíste ${pl(fmt(r.mes[r.mejorMes]), 'página', 'páginas')}.${r.peorMes >= 0 && r.peorMes !== r.mejorMes ? ` Tu mes más tranquilo fue ${MESES[r.peorMes]}.` : ''}`, mes: r.mes, top: r.mejorMes });
   if (r.largo) T.push({ g: ['#B5834A', '#4d3319'], k: 'Tu libro más largo', big: fmt(r.largo.p), p: `páginas de «${r.largo.t}»${r.ritmo && r.ritmo.b === r.largo ? '' : ''}.` });
-  if (r.ritmo && r.ritmo.d <= 40) T.push({ g: ['#2F6F8A', '#10283a'], k: 'Tu lectura más veloz', big: `${r.ritmo.d} días`, p: `«${r.ritmo.b.t}»: ${Math.round(r.ritmo.b.p / r.ritmo.d)} páginas por día.` });
-  if (r.mejor >= 2) T.push({ g: ['#4B3B8A', '#1b1538'], k: 'Tu racha', big: `${r.mejor} días`, p: `seguidos, tu récord del año.${r.diaFav >= 0 ? ` Tu día favorito para leer es el ${DIAS[r.diaFav]}.` : ''}` });
-  if (r.esteAnio) T.push({ g: ['#33505C', '#10202a'], k: 'A este ritmo', big: String(r.proy), p: `libros al terminar el año. Tu meta es ${r.meta}${r.proy >= r.meta ? ': ¡la alcanzas!' : r.ppd ? `; para llegar, unas ${r.ppd} páginas por día.` : '.'}` });
+  if (r.ritmo && r.ritmo.d <= 40) T.push({ g: ['#2F6F8A', '#10283a'], k: 'Tu lectura más veloz', big: `${pl(r.ritmo.d, 'día', 'días')}`, p: `«${r.ritmo.b.t}»: ${pl(Math.round(r.ritmo.b.p / r.ritmo.d), 'página', 'páginas')} por día.` });
+  if (r.mejor >= 2) T.push({ g: ['#4B3B8A', '#1b1538'], k: 'Tu racha', big: `${pl(r.mejor, 'día', 'días')}`, p: `seguidos, tu récord del año.${r.diaFav >= 0 ? ` Tu día favorito para leer es el ${DIAS[r.diaFav]}.` : ''}` });
+  if (r.esteAnio) T.push({ g: ['#33505C', '#10202a'], k: 'A este ritmo', big: String(r.proy), p: `libros al terminar el año. Tu meta es ${r.meta}${r.proy >= r.meta ? ': ¡la alcanzas!' : r.ppd ? `; para llegar, unas ${pl(r.ppd, 'página', 'páginas')} por día.` : '.'}` });
   return T;
 }
 

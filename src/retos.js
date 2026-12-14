@@ -1,4 +1,5 @@
 // Retos de lectura (metas con forma) y logros suaves (reconocimientos sin competir con nadie).
+import { pl } from './plural.js';
 import { S, saveMeta } from './state.js';
 import { P } from './prefs.js';
 import { streak, bestStreak, pagesOn, iso } from './metrics.js';
@@ -9,10 +10,10 @@ const finMes = () => { const n = new Date(); return S.books.filter(b => b.s === 
 
 /* ---------- Retos ---------- */
 export const RETOS = [
-  { id: 'libros', n: 'Libros del año', d: () => `Terminar ${P.goalYear || 12} libros este año`, calc: () => { const y = String(new Date().getFullYear()), a = S.books.filter(b => b.s === 'leido' && (b.en || '').startsWith(y)).length, t = P.goalYear || 12; return { a, t, txt: `${a} de ${t} libros` }; } },
+  { id: 'libros', n: 'Libros del año', d: () => `Terminar ${pl(P.goalYear || 12, 'libro', 'libros')} este año`, calc: () => { const y = String(new Date().getFullYear()), a = S.books.filter(b => b.s === 'leido' && (b.en || '').startsWith(y)).length, t = P.goalYear || 12; return { a, t, txt: `${a} de ${pl(t, 'libro', 'libros')}` }; } },
   { id: 'mes', n: 'Un libro por mes', d: () => 'Terminar al menos un libro cada mes del año', calc: () => { const y = new Date().getFullYear(), ms = new Set(S.books.filter(b => b.s === 'leido' && (b.en || '').startsWith(String(y))).map(b => +b.en.slice(5, 7))); const t = new Date().getMonth() + 1, a = [...ms].filter(m => m <= t).length; return { a, t, txt: `${a} de ${t} meses` }; } },
-  { id: 'minutos', n: 'Minutos diarios', cfg: 'min', def: 30, d: c => `Leer ${c} minutos cada día`, calc: c => { const n = new Date(), t = n.getDate(); let a = 0; for (let d = 1; d <= t; d++) { const k = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; const s = S.log.filter(l => l.date === k).reduce((x, l) => x + (l.secs || 0), 0); if (s >= c * 60) a++; } return { a, t, txt: `${a} de ${t} días este mes` }; } },
-  { id: 'semana', n: 'Páginas por semana', cfg: 'pags', def: 100, d: c => `Leer ${c} páginas cada semana`, calc: c => { const n = new Date(), wd = (n.getDay() + 6) % 7; let a = 0; for (let i = 0; i <= wd; i++) { const d = new Date(n); d.setDate(n.getDate() - wd + i); a += pagesOn(iso(d)); } return { a: Math.min(a, c), t: c, txt: `${a} de ${c} páginas` }; } },
+  { id: 'minutos', n: 'Minutos diarios', cfg: 'min', def: 30, d: c => `Leer ${pl(c, 'minuto', 'minutos')} cada día`, calc: c => { const n = new Date(), t = n.getDate(); let a = 0; for (let d = 1; d <= t; d++) { const k = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`; const s = S.log.filter(l => l.date === k).reduce((x, l) => x + (l.secs || 0), 0); if (s >= c * 60) a++; } return { a, t, txt: `${a} de ${pl(t, 'día', 'días')} este mes` }; } },
+  { id: 'semana', n: 'Páginas por semana', cfg: 'pags', def: 100, d: c => `Leer ${pl(c, 'página', 'páginas')} cada semana`, calc: c => { const n = new Date(), wd = (n.getDay() + 6) % 7; let a = 0; for (let i = 0; i <= wd; i++) { const d = new Date(n); d.setDate(n.getDate() - wd + i); a += pagesOn(iso(d)); } return { a: Math.min(a, c), t: c, txt: `${a} de ${pl(c, 'página', 'páginas')}` }; } },
 ];
 export const retosActivos = () => (S.meta.retos && S.meta.retos.activos) || ['libros'];
 export const cfgReto = id => ((S.meta.retos && S.meta.retos.cfg) || {})[id];

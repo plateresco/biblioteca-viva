@@ -1,3 +1,4 @@
+import { pl } from './plural.js';
 import { S, ST, byId, saveBook, saveMeta, newId, addBook, today, fd, coverUrl } from './state.js';
 import { P, setPref, THEMES, ACENTOS, MADERAS, LOMOS, FUENTES } from './prefs.js';
 import { $, $$, esc, ic, toast, openSheet, closeSheet } from './ui.js';
@@ -38,8 +39,8 @@ export const paginasMas = () => MENU.filter(m => m[0] !== 'cifras').map(m => [m[
 const MENU = [
   MENU5[0],
   ['cifras', 'Cifras', () => 'Tu lectura en números y el año en libros', 'chart'],
-  ['colecciones', 'Colecciones y préstamos', () => `${S.meta.cols.length} colecciones · ${S.books.filter(b => b.loan).length} prestados`, 'tag'],
-  ['deseos', 'Lista de deseos', () => `${S.meta.wish.length} libros por conseguir`, 'heart'],
+  ['colecciones', 'Colecciones y préstamos', () => `${pl(S.meta.cols.length, 'colección', 'colecciones')} · ${S.books.filter(b => b.loan).length} prestados`, 'tag'],
+  ['deseos', 'Lista de deseos', () => `${pl(S.meta.wish.length, 'libro', 'libros')} por conseguir`, 'heart'],
   ['autores', 'Autores', () => `${new Set(S.books.map(b => b.a)).size} autores`, 'users'],
   ['diario', 'Diario de lectura', () => 'Lo que leíste, día por día', 'clock'],
   ['compartir', 'Compartir mi estante', () => 'Una imagen, no un enlace', 'image'],
@@ -47,16 +48,16 @@ const MENU = [
   ['buscar', 'Buscar en mis libros', () => 'Texto completo, frases, notas y glosario', 'search'],
   ['smart', 'Colecciones inteligentes', () => `${smart().length} con reglas que se actualizan solas`, 'tag'],
   ['plan', 'Plan de lectura', () => { const n = planes().length; return n ? `${n} con fecha` : 'Terminar un libro para una fecha'; }, 'clock'],
-  ['foco', 'Sesiones de foco', () => `${sesionesFoco().length} sesiones hechas`, 'clock'],
+  ['foco', 'Sesiones de foco', () => `${pl(sesionesFoco().length, 'sesión hecha', 'sesiones hechas')}`, 'clock'],
   ['espacio', 'Almacenamiento', () => 'Espacio, libros en Drive y para viaje', 'download'],
   ['personajes', 'Personajes', () => 'Cuaderno de personajes de cada libro', 'users'],
   ['webshelf', 'Mi estantería como página web', () => 'Un archivo para compartir', 'image'],
   ['perfiles', 'Perfiles', () => `Ahora: ${nombreActivo()}`, 'users'],
   ['retos', 'Retos y logros', () => { const g = Object.keys(S.meta.logros || {}).length; return `${retosActivos().length} retos activos · ${g} de ${LOGROS.length} logros`; }, 'star'],
-  ['glosario', 'Glosario', () => `${palabras().length} palabras guardadas`, 'info'],
+  ['glosario', 'Glosario', () => `${pl(palabras().length, 'palabra guardada', 'palabras guardadas')}`, 'info'],
   ['privacidad', 'Privacidad y bloqueo', () => hayPin() ? 'Bloqueo con PIN activado' : 'PIN, libros ocultos y copia cifrada', 'keyboard'],
   ['papelera', 'Papelera', () => 'Libros quitados, 30 días para recuperarlos', 'trash'],
-  ['portadas', 'Completar portadas', () => { try { const n = S.books.filter(b => !b.cover).length; return n ? `${n} libros sin portada` : 'Todos tienen portada'; } catch { return ''; } }, 'image'],
+  ['portadas', 'Completar portadas', () => { try { const n = S.books.filter(b => !b.cover).length; return n ? `${pl(n, 'libro', 'libros')} sin portada` : 'Todos tienen portada'; } catch { return ''; } }, 'image'],
   ['repetidos', 'Libros repetidos', () => { const n = sobrantes().length; return n ? `${n} repetidos por quitar` : 'No hay repetidos'; }, 'tag'],
   ['importar', 'Importar y agregar libros', () => 'EPUB, ISBN o lista CSV', 'upload'],
   ['apariencia', 'Apariencia y texto', () => THEMES.find(t => t[0] === P.theme)?.[1] + ' · letra ' + P.textScale + ' %', 'palette'],
@@ -125,9 +126,9 @@ const PAGES = {
   colecciones(b, ctx, redraw) {
     const loans = S.books.filter(x => x.loan);
     b.innerHTML = `<div class="card"><h3>Colecciones</h3><div class="sub">Agrupan por tema o motivo, aparte de los pisos. Asigna libros desde su ficha.</div>
-      ${S.meta.cols.map(c => `<div class="crow" data-id="${c.id}"><input value="${esc(c.n)}" data-n="${c.id}" aria-label="Nombre de la colección" maxlength="30"><span class="small">${S.books.filter(x => (x.cols || []).includes(c.id)).length} libros</span><button class="mbtn2" data-d="${c.id}" aria-label="Borrar colección">${ic('trash')}</button></div>`).join('') || '<div class="sub" style="margin-top:10px">Aún no tienes colecciones. Prueba con «Clásicos» o «Para regalar».</div>'}
+      ${S.meta.cols.map(c => `<div class="crow" data-id="${c.id}"><input value="${esc(c.n)}" data-n="${c.id}" aria-label="Nombre de la colección" maxlength="30"><span class="small">${pl(S.books.filter(x => (x.cols || []).includes(c.id)).length, 'libro', 'libros')}</span><button class="mbtn2" data-d="${c.id}" aria-label="Borrar colección">${ic('trash')}</button></div>`).join('') || '<div class="sub" style="margin-top:10px">Aún no tienes colecciones. Prueba con «Clásicos» o «Para regalar».</div>'}
       <form class="inl" id="nc"><input name="n" placeholder="Nueva colección" maxlength="30" aria-label="Nueva colección"><button class="btn" type="submit">Agregar</button></form></div>
-     <div class="card"><h3>Prestados</h3>${loans.map(x => `<div class="loan"><div class="av">${esc((x.loan.to[0] || '?').toUpperCase())}</div><div style="min-width:0"><b>${esc(x.t)}</b><span class="small" style="display:block">Prestado a ${esc(x.loan.to)} · hace ${daysSince(x.loan.since) ?? 0} días${x.loan.due ? ` · devolver el ${new Date(x.loan.due + 'T00:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}` : ''}</span></div><div class="acts"><button data-r="${x.id}">Recordar</button><button data-b="${x.id}">Ya volvió</button></div></div>`).join('') || '<div class="sub" style="margin-top:8px">Ningún libro prestado.</div>'}
+     <div class="card"><h3>Prestados</h3>${loans.map(x => `<div class="loan"><div class="av">${esc((x.loan.to[0] || '?').toUpperCase())}</div><div style="min-width:0"><b>${esc(x.t)}</b><span class="small" style="display:block">Prestado a ${esc(x.loan.to)} · hace ${pl(daysSince(x.loan.since) ?? 0, 'día', 'días')}${x.loan.due ? ` · devolver el ${new Date(x.loan.due + 'T00:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}` : ''}</span></div><div class="acts"><button data-r="${x.id}">Recordar</button><button data-b="${x.id}">Ya volvió</button></div></div>`).join('') || '<div class="sub" style="margin-top:8px">Ningún libro prestado.</div>'}
       <form class="inl" id="nl" style="margin-top:12px"><select name="b" aria-label="Libro">${S.books.filter(x => !x.loan).map(x => `<option value="${x.id}">${esc(x.t)}</option>`).join('')}</select><input name="to" placeholder="¿A quién?" required maxlength="30" aria-label="Persona"><input name="due" type="date" aria-label="Devolver el" title="Devolver el (opcional)"><button class="btn" type="submit">Prestar</button></form></div>`;
     $('#nc', b).onsubmit = async e => { e.preventDefault(); const n = new FormData(e.target).get('n').trim(); if (!n) return; S.meta.cols.push({ id: newId(), n }); await saveMeta(); };
     $$('[data-n]', b).forEach(i => i.onchange = async () => { const c = S.meta.cols.find(x => x.id === i.dataset.n); c.n = i.value.trim() || c.n; await saveMeta(); });
@@ -153,7 +154,7 @@ const PAGES = {
   autores(b, ctx) {
     const m = new Map(); for (const k of S.books) { if (!m.has(k.a)) m.set(k.a, []); m.get(k.a).push(k); }
     const list = [...m.entries()].sort((x, y) => y[1].length - x[1].length || x[0].localeCompare(y[0]));
-    b.innerHTML = list.length ? `<div class="alist">${list.map(([a, bs]) => `<div class="auth2"><button class="ah" data-a="${esc(a)}"><i style="background:${bs[0].c1 || '#555'}">${esc(a[0] || '?')}</i><span><b>${esc(a)}</b><small>${bs.length} ${bs.length === 1 ? 'libro' : 'libros'} · ${bs.filter(x => x.s === 'leido').length} leídos</small></span>${ic('chevron')}</button>
+    b.innerHTML = list.length ? `<div class="alist">${list.map(([a, bs]) => `<div class="auth2"><button class="ah" data-a="${esc(a)}"><i style="background:${bs[0].c1 || '#555'}">${esc(a[0] || '?')}</i><span><b>${esc(a)}</b><small>${bs.length} ${bs.length === 1 ? 'libro' : 'libros'} · ${pl(bs.filter(x => x.s === 'leido').length, 'leído', 'leídos')}</small></span>${ic('chevron')}</button>
       <div class="ab" hidden>${bs.map(x => `<button class="arow" data-id="${x.id}"><span>${esc(x.t)}</span><span class="spill" style="--c:${ST[x.s].c}"><i></i>${ST[x.s].n}</span></button>`).join('')}</div></div>`).join('')}</div>` : '<div class="card"><div class="sub">Cuando agregues libros, verás aquí a sus autores.</div></div>';
     $$('.ah', b).forEach(x => x.onclick = () => { const p = x.nextElementSibling; p.hidden = !p.hidden; x.classList.toggle('open', !p.hidden); });
     $$('.arow', b).forEach(x => x.onclick = () => ctx.showBook(+x.dataset.id));
@@ -177,7 +178,7 @@ const PAGES = {
       const list = S.books.filter(x => k === 'todos' || x.s === k).slice(0, 40);
       if (!list.length) return toast('No hay libros para mostrar');
       toast('Preparando la imagen…');
-      await shareImage(await imgShelf(list, 'Mi estante ' + new Date().getFullYear(), `${list.length} libros`), 'mi-estante.png', 'Mi estante');
+      await shareImage(await imgShelf(list, 'Mi estante ' + new Date().getFullYear(), `${pl(list.length, 'libro', 'libros')}`), 'mi-estante.png', 'Mi estante');
     };
   },
   /* ---- Importar ---- */
@@ -194,9 +195,9 @@ const PAGES = {
       const f = e.target.files[0]; if (!f) return;
       try {
         const { items, dup } = await readCSV(f);
-        const o = openSheet(`<h3>Importar lista</h3><div class="sub">${esc(f.name)}</div><div class="card" style="margin:12px 0"><b>${items.length} libros nuevos</b><div class="sub">${dup.length} ya estaban en tu biblioteca y se omiten.</div>
+        const o = openSheet(`<h3>Importar lista</h3><div class="sub">${esc(f.name)}</div><div class="card" style="margin:12px 0"><b>${pl(items.length, 'libro nuevo', 'libros nuevos')}</b><div class="sub">${dup.length} ya estaban en tu biblioteca y se omiten.</div>
           <div class="sub" style="margin-top:8px">${items.slice(0, 5).map(i => esc(i.t)).join(' · ')}${items.length > 5 ? '…' : ''}</div></div><div class="row"><button class="btn" id="ok" ${items.length ? '' : 'disabled'}>Agregar ${items.length}</button><button class="btn ghost" data-x>Cancelar</button></div>`);
-        $('#ok', o).onclick = async () => { $('#ok', o).textContent = 'Agregando…'; await addImported(items); closeSheet(); toast(`${items.length} libros agregados`); };
+        $('#ok', o).onclick = async () => { $('#ok', o).textContent = 'Agregando…'; await addImported(items); closeSheet(); toast(`${pl(items.length, 'libro agregado', 'libros agregados')}`); };
       } catch (err) { toast(err.message || 'No se pudo leer el archivo'); }
     };
   },
@@ -261,7 +262,7 @@ const PAGES = {
     b.innerHTML = `<div class="sc ${cls}"><div class="ico">${ic('cloud')}</div><div><b>${syncLabel()}</b><span>${isEnabled() ? (lastSync() ? `Última sincronización: ${new Date(lastSync()).toLocaleString('es-CL')}` : 'Aún no se ha sincronizado.') : 'Conecta tu cuenta de Google para ver tu biblioteca en el PC y en el teléfono.'}</span>${s === 'syncing' ? '<div class="mp"><i></i></div>' : ''}</div></div>
       <div class="row" style="margin:12px 0 18px"><button class="btn" id="sy">${isEnabled() ? 'Sincronizar ahora' : 'Conectar con Google'}</button></div>
       ${isEnabled() ? `<div class="card"><h3>Estado</h3><div class="syn2"><div><i class="pt"></i><b>${s === 'ok' || s === 'idle' ? 'Al día' : syncLabel()}</b>${lastSync() ? ` · ${hace(lastSync())}` : ''}</div>
-        <div class="mut"><i class="pt"></i>${S.books.length} libros · ${S.notes.length} frases</div>
+        <div class="mut"><i class="pt"></i>${pl(S.books.length, 'libro', 'libros')} · ${pl(S.notes.length, 'frase', 'frases')}</div>
         ${porDispositivo().slice(0, 3).map(d => `<div class="mut"><i class="pt w"></i>${esc(d.n)}: leyendo «${esc(d.libro.slice(0, 28))}» ${hace(d.t)}</div>`).join('')}
         <div class="mut"><i class="pt"></i>Copia automática: ${lastBackup() ? new Date(lastBackup()).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' }) : 'se hace con la próxima sincronización'}</div></div>
         <label style="display:grid;gap:4px;margin-top:12px;font-size:13px">Nombre de este dispositivo<input id="dvn" value="${esc(nombreDispositivo())}" maxlength="20"></label></div>` : ''}
@@ -274,7 +275,7 @@ const PAGES = {
       $('#cf', o).onsubmit = async e => { e.preventDefault(); const d = new FormData(e.target); if (d.get('p') !== d.get('q')) return toast('Las contraseñas no coinciden'); await exportCifrado(d.get('p')); closeSheet(); toast('Copia con contraseña lista'); };
     };
     const importa = async (f, pass) => {
-      try { const r = await importJSON(f, pass); toast(`Copia importada: ${r.books} libros y ${r.notes} frases nuevas`); }
+      try { const r = await importJSON(f, pass); toast(`Copia importada: ${pl(r.books, 'libro', 'libros')} y ${pl(r.notes, 'frase', 'frases')} nuevas`); }
       catch (err) {
         if (err.message === 'NECESITA_CLAVE') { const o = openSheet(`<h3>Copia con contraseña</h3><form class="form" id="cp2"><label>Contraseña<input name="p" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">Abrir copia</button></form>`); $('#cp2', o).onsubmit = ev => { ev.preventDefault(); const p = new FormData(ev.target).get('p'); closeSheet(); importa(f, p); }; }
         else toast(err.message || 'No se pudo importar');
@@ -336,9 +337,9 @@ const PAGES = {
     const draw = () => {
       const l = smart();
       b.innerHTML = `<div class="card"><h3>Colecciones inteligentes</h3><div class="sub">Listas con reglas: los libros entran y salen solos. Aparecen como filtros en la estantería, con un ✦.</div>
-        ${l.map(x => `<div class="trit"><div style="min-width:0;flex:1"><b>${esc(x.n)}</b><div class="small">${miembros(x.r).length} libros</div></div><button class="btn ghost" data-e="${x.id}">Editar</button></div>`).join('') || '<div class="sub" style="margin-top:10px">Aún no tienes ninguna.</div>'}
+        ${l.map(x => `<div class="trit"><div style="min-width:0;flex:1"><b>${esc(x.n)}</b><div class="small">${pl(miembros(x.r).length, 'libro', 'libros')}</div></div><button class="btn ghost" data-e="${x.id}">Editar</button></div>`).join('') || '<div class="sub" style="margin-top:10px">Aún no tienes ninguna.</div>'}
         <div class="row" style="margin-top:12px"><button class="btn" id="sn">Nueva colección</button></div></div>
-        <div class="card"><h3>Ideas para empezar</h3>${IDEAS.map((x, i) => `<div class="trit"><div style="min-width:0;flex:1"><b>${esc(x.n)}</b><div class="small">${miembros(x.r).length} libros ahora</div></div><button class="btn ghost" data-i="${i}">Agregar</button></div>`).join('')}</div>`;
+        <div class="card"><h3>Ideas para empezar</h3>${IDEAS.map((x, i) => `<div class="trit"><div style="min-width:0;flex:1"><b>${esc(x.n)}</b><div class="small">${pl(miembros(x.r).length, 'libro', 'libros')} ahora</div></div><button class="btn ghost" data-i="${i}">Agregar</button></div>`).join('')}</div>`;
       $('#sn', b).onclick = () => editarSmart(null, draw);
       $$('[data-e]', b).forEach(x => x.onclick = () => editarSmart(l.find(z => z.id === x.dataset.e), draw));
       $$('[data-i]', b).forEach(x => x.onclick = async () => { const i = IDEAS[+x.dataset.i]; smart().push({ id: newId(), n: i.n, r: { ...i.r } }); await saveMeta(); toast('Colección creada'); draw(); });
@@ -461,7 +462,7 @@ const PAGES = {
   papelera(b) {
     const draw = async () => {
       const t = await verPapelera();
-      b.innerHTML = `<div class="card"><h3>Papelera</h3><div class="sub">Un libro quitado se guarda aquí ${DIAS_PAPELERA} días, con su archivo, sus frases y su diario.</div>
+      b.innerHTML = `<div class="card"><h3>Papelera</h3><div class="sub">Un libro quitado se guarda aquí ${pl(DIAS_PAPELERA, 'día', 'días')}, con su archivo, sus frases y su diario.</div>
         ${t.length ? `<div class="trash" style="margin-top:12px;display:grid;gap:10px">${t.map(x => { const dias = Math.max(0, DIAS_PAPELERA - Math.floor((Date.now() - x.at) / 864e5)); return `<div class="trit"><div style="min-width:0;flex:1"><b>${esc(x.book.t)}</b><div class="small">${esc(x.book.a)} · quedan ${dias} ${dias === 1 ? 'día' : 'días'}</div></div><button class="btn" data-r="${x.tid}">Recuperar</button><button class="btn ghost" data-d="${x.tid}" aria-label="Eliminar para siempre">${ic('trash')}</button></div>`; }).join('')}</div>` : '<p style="margin-top:12px">La papelera está vacía.</p>'}</div>`;
       $$('[data-r]', b).forEach(x => x.onclick = async () => { const r = await recuperar(x.dataset.r); toast(r ? `«${r.t}» recuperado` : 'No se pudo recuperar'); draw(); });
       $$('[data-d]', b).forEach(x => x.onclick = async () => { if (x.dataset.armed) { await borrarDePapelera(x.dataset.d); draw(); } else { x.dataset.armed = '1'; x.textContent = 'Toca otra vez'; } });
@@ -472,7 +473,7 @@ const PAGES = {
     const n = () => S.books.filter(x => !x.cover).length; let cancel = false, corre = false;
     const draw = () => {
       b.innerHTML = `<div class="card"><h3>Completar portadas</h3><div class="sub">Busca en Open Library (gratis) la portada de los libros que no tienen imagen, por su ISBN o por su título y autor.</div>
-        <p style="margin:12px 0" id="pm">${n() ? `${n()} libros sin portada.` : 'Todos tus libros tienen portada.'}</p>
+        <p style="margin:12px 0" id="pm">${n() ? `${pl(n(), 'libro', 'libros')} sin portada.` : 'Todos tus libros tienen portada.'}</p>
         <div class="bar2"><i id="pp" style="width:0%"></i></div>
         <div class="row" style="margin-top:12px">${n() ? `<button class="btn" id="pg">${corre ? 'Detener' : 'Buscar portadas'}</button>` : ''}</div></div>`;
       $('#pg', b)?.addEventListener('click', async () => {

@@ -1,4 +1,5 @@
 // Importar los subrayados de Kindle («My Clippings.txt»): se asignan a tus libros y se agregan como frases, sin duplicar.
+import { pl } from './plural.js';
 import { S, addBook, saveNote, setStatus } from './state.js';
 import { fallbackColors } from './color.js';
 import { norm } from './importar.js';
@@ -70,7 +71,7 @@ export function abrirImportClippings() {
         if (!b) { b = await addBook({ t: l.t, a: l.a || 'Autor desconocido', p: 250, f: 'Otro', hasFile: false, ...fallbackColors(l.t) }); nb++; }
         for (const it of nuevos) { await saveNote({ bookId: b.id, title: `${b.t} · ${b.a}${it.pag ? ' · pág. ' + it.pag : ''}`, text: it.texto.slice(0, 800), color: 'amarillo', createdAt: it.at, ...(it.comment ? { comment: it.comment } : {}), origen: 'kindle' }); n++; }
       }
-      closeSheet(); toast(`${n} subrayados importados${nb ? ` y ${nb} libros nuevos` : ''}`);
+      closeSheet(); toast(`${n} subrayados importados${nb ? ` y ${pl(nb, 'libro nuevo', 'libros nuevos')}` : ''}`);
     };
   };
 }

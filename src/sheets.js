@@ -1,3 +1,4 @@
+import { pl } from './plural.js';
 import { importarDocumento, tipoDe, importarAudio } from './documentos.js';
 import { abrirCatalogo, disponible as hayCatalogo } from './catalogo.js';
 import { S, ST, FORMATS, MODELOS, byId, coverUrl, addBook, saveBook, removeBook, recuperar, setStatus, addPages, today, fd, emit } from './state.js';
@@ -113,7 +114,7 @@ export function openAdd(mode) {
     corriendo = false;
     resumen.innerHTML = `<div class="small"><b>Listo.</b> ${res.nuevo} agregados · ${res.repetido} ya estaban${res.fallo.length ? ` · ${res.fallo.length} con error (${res.fallo.slice(0, 3).map(esc).join(', ')}${res.fallo.length > 3 ? '…' : ''})` : ''}</div>`;
     fi.value = '';
-    toast(res.nuevo ? `${res.nuevo} libros agregados` : 'No hubo libros nuevos');
+    toast(res.nuevo ? `${pl(res.nuevo, 'libro agregado', 'libros agregados')}` : 'No hubo libros nuevos');
   }
   // ISBN: búsqueda por número o con la cámara
   const res = $('#isbnRes', o); let stopCam = null;

@@ -1,5 +1,6 @@
 // Tanda 5: datos automáticos y línea de tiempo, qué hay de nuevo, primeros pasos, escanear estantería, traducir, notas de voz,
 // fondos con frases, códigos QR, asistente opcional (Gemini) y catálogos OPDS.
+import { pl } from './plural.js';
 import qrcode from 'qrcode-generator';
 import { BUILD, CAMBIOS, verNovedades } from './novedades.js';
 import * as db from './db.js';
@@ -236,9 +237,9 @@ export async function importarQr(texto) {
   let d; try { d = JSON.parse(ub64(texto.slice(4))); } catch { return toast('No pude leer ese código.'); }
   if (d.k === 'w') {
     const nuevos = d.w.filter(([t]) => t && !S.meta.wish.some(w => norm(w.t) === norm(t)) && !S.books.some(b => norm(b.t) === norm(t)));
-    const o = openSheet(`<h3>Lista recibida</h3><div class="sub">${d.w.length} libros · ${nuevos.length} nuevos para ti</div><div style="display:grid;gap:6px;margin-top:10px;max-height:40vh;overflow:auto">${nuevos.map(([t, a]) => `<div class="small"><b>${esc(t)}</b>${a ? ' · ' + esc(a) : ''}</div>`).join('') || '<div class="small">Ya tienes todo en tu biblioteca o en tu lista.</div>'}</div>
+    const o = openSheet(`<h3>Lista recibida</h3><div class="sub">${pl(d.w.length, 'libro', 'libros')} · ${nuevos.length} nuevos para ti</div><div style="display:grid;gap:6px;margin-top:10px;max-height:40vh;overflow:auto">${nuevos.map(([t, a]) => `<div class="small"><b>${esc(t)}</b>${a ? ' · ' + esc(a) : ''}</div>`).join('') || '<div class="small">Ya tienes todo en tu biblioteca o en tu lista.</div>'}</div>
       <div class="row" style="margin-top:14px">${nuevos.length ? '<button class="btn" id="qli">Agregar a mi lista de deseos</button>' : ''}<button class="btn ghost" data-x>Cerrar</button></div>`);
-    $('#qli', o)?.addEventListener('click', async () => { nuevos.forEach(([t, a]) => S.meta.wish.push({ id: newId(), t, a })); await saveMeta(); closeSheet(); toast(`${nuevos.length} libros agregados a tu lista de deseos`); });
+    $('#qli', o)?.addEventListener('click', async () => { nuevos.forEach(([t, a]) => S.meta.wish.push({ id: newId(), t, a })); await saveMeta(); closeSheet(); toast(`${pl(nuevos.length, 'libro agregado', 'libros agregados')} a tu lista de deseos`); });
   } else if (d.k === 'c') {
     const mine = S.books.find(b => norm(b.t) === norm(d.t));
     const o = openSheet(`<h3>Plan de club de lectura</h3><div class="sub"><b>${esc(d.t)}</b>${d.a ? ' · ' + esc(d.a) : ''}</div><p style="margin-top:10px">Terminarlo antes del <b>${esc(d.fin)}</b>${d.ini ? `, empezando el ${esc(d.ini)}` : ''}.</p>
@@ -277,11 +278,11 @@ const bloque = (t, sub, cuerpo) => `<div class="card"><h3>${t}</h3>${sub ? `<div
 export const MENU5 = [
   ['primeros', 'Primeros pasos', resumenPasos, 'star'],
   ['novedades', 'Qué hay de nuevo', () => 'Lo último que se agregó', 'spark'],
-  ['linea', 'Línea de tiempo', () => { const n = S.books.filter(b => b.anio).length; return n ? `${n} libros por época` : 'Tus libros por año de publicación'; }, 'clock'],
-  ['datos', 'Completar datos', () => { const n = S.books.filter(b => !b.anio || !(b.gen || []).length).length; return n ? `${n} libros con datos por completar` : 'Género, año y páginas al día'; }, 'search'],
+  ['linea', 'Línea de tiempo', () => { const n = S.books.filter(b => b.anio).length; return n ? `${pl(n, 'libro', 'libros')} por época` : 'Tus libros por año de publicación'; }, 'clock'],
+  ['datos', 'Completar datos', () => { const n = S.books.filter(b => !b.anio || !(b.gen || []).length).length; return n ? `${pl(n, 'libro', 'libros')} con datos por completar` : 'Género, año y páginas al día'; }, 'search'],
   ...(esApp ? [['estanteria', 'Escanear estantería', () => 'Una foto de tus lomos agrega los libros', 'camera']] : []),
   ['traducir', 'Traducir', () => 'Un párrafo o una palabra, sin conexión', 'book'],
-  ['notasvoz', 'Notas de voz y ánimo', () => `${S.notes.filter(clavesVoz).length} notas de voz`, 'phones'],
+  ['notasvoz', 'Notas de voz y ánimo', () => `${pl(S.notes.filter(clavesVoz).length, 'nota de voz', 'notas de voz')}`, 'phones'],
   ['fondos', 'Frases como fondo', () => cfgFondo().on ? 'Cambia sola cada día' : 'Tus frases en la pantalla del teléfono', 'image'],
   ['qr', 'Compartir con código QR', () => 'Listas, planes de club y la app', 'image'],
   ['asistente', 'Asistente de lectura', () => hayAsistente() ? 'Activo con tu clave de Gemini' : 'Opcional, con tu clave gratuita', 'spark'],
@@ -306,7 +307,7 @@ export const PAGES5 = {
   datos(b, ctx, redraw) {
     const falta = S.books.filter(x => visible(x) && (!x.anio || !(x.gen || []).length));
     b.innerHTML = bloque('Completar datos', 'Busca en Open Library (gratis) el año de la primera edición, el género y las páginas que falten. Antes de guardar ves los cambios y eliges cuáles aceptar.',
-      `<div class="small" style="margin:10px 0">${falta.length ? `${falta.length} libros con algo por completar.` : 'Todos tus libros tienen año y género.'}</div>${falta.length ? '<button class="btn" id="dgo">Buscar datos</button>' : ''}`);
+      `<div class="small" style="margin:10px 0">${falta.length ? `${pl(falta.length, 'libro', 'libros')} con algo por completar.` : 'Todos tus libros tienen año y género.'}</div>${falta.length ? '<button class="btn" id="dgo">Buscar datos</button>' : ''}`);
     $('#dgo', b)?.addEventListener('click', async () => {
       const o = openSheet('<h3>Buscando datos…</h3><div class="sub" id="dps">Preparando</div><div class="prog5"><i id="dpb" style="width:0%"></i></div><div class="row" style="margin-top:12px"><button class="btn ghost" id="dcn">Cancelar</button></div>');
       let corta = false; $('#dcn', o).onclick = () => { corta = true; };
@@ -323,14 +324,14 @@ export const PAGES5 = {
       if (!props.length) { $('#dps', o).textContent = 'No encontré datos nuevos.'; $('#dcn', o).textContent = 'Cerrar'; $('#dcn', o).onclick = closeSheet; return; }
       const o2 = openSheet(`<h3>Cambios propuestos</h3><div class="sub">Desmarca los que no quieras.</div><div id="dpl" style="display:grid;gap:6px;margin:12px 0;max-height:46vh;overflow:auto">${props.map((p, k) => `<label class="chk2" style="align-items:flex-start"><input type="checkbox" data-k="${k}" checked><span><b>${esc(p.x.t)}</b><br><span class="small">${[p.nu.anio, (p.nu.gen || []).join(', '), p.nu.p ? p.nu.p + ' págs.' : ''].filter(Boolean).join(' · ')}</span></span></label>`).join('')}</div><div class="row"><button class="btn" id="dok">Aplicar</button><button class="btn ghost" data-x>Cancelar</button></div>`);
       $$('#dpl input', o2).forEach(c => c.onchange = () => { props[+c.dataset.k].on = c.checked; });
-      $('#dok', o2).onclick = async () => { let n = 0; for (const p of props) if (p.on) { Object.assign(p.x, p.nu); await saveBook(p.x); n++; } closeSheet(); toast(`${n} libros actualizados`); redraw(); };
+      $('#dok', o2).onclick = async () => { let n = 0; for (const p of props) if (p.on) { Object.assign(p.x, p.nu); await saveBook(p.x); n++; } closeSheet(); toast(`${pl(n, 'libro actualizado', 'libros actualizados')}`); redraw(); };
     });
   },
   linea(b, ctx, redraw, ir) {
     const con = S.books.filter(x => visible(x) && x.anio).sort((a, z) => a.anio - z.anio);
     if (!con.length) { b.innerHTML = bloque('Línea de tiempo', 'Aún no hay libros con año de publicación.', '<div class="row" style="margin-top:12px"><button class="btn" id="lgo">Completar datos</button></div>'); $('#lgo', b).onclick = () => ir('datos'); return; }
     const min = con[0].anio, max = con[con.length - 1].anio;
-    b.innerHTML = bloque('Mis libros por época', `${con.length} libros con año conocido.`, `<div id="lbr" style="margin-top:12px"></div><label class="small" style="display:grid;gap:4px;margin-top:12px">Hasta el año <b id="lyr">${max}</b><input id="lsl" type="range" min="${min}" max="${max}" value="${max}" aria-label="Hasta el año"></label>`) + '<div id="llt"></div>';
+    b.innerHTML = bloque('Mis libros por época', `${pl(con.length, 'libro', 'libros')} con año conocido.`, `<div id="lbr" style="margin-top:12px"></div><label class="small" style="display:grid;gap:4px;margin-top:12px">Hasta el año <b id="lyr">${max}</b><input id="lsl" type="range" min="${min}" max="${max}" value="${max}" aria-label="Hasta el año"></label>`) + '<div id="llt"></div>';
     const pinta = hasta => {
       const vis = con.filter(x => x.anio <= hasta), mx = Math.max(1, ...ERAS.map(e => vis.filter(x => x.anio >= e[0] && x.anio < e[1]).length));
       $('#lbr', b).innerHTML = ERAS.map(e => { const n = vis.filter(x => x.anio >= e[0] && x.anio < e[1]).length; return `<div class="era5"><span>${e[2]}</span><i style="width:${n / mx * 100}%"></i><b>${n}</b></div>`; }).join('');
@@ -396,7 +397,7 @@ export const PAGES5 = {
       <div class="row" style="margin-top:14px;justify-content:center"><button class="btn" id="qsh">Compartir imagen</button><button class="btn ghost" id="qsc">Escanear uno</button></div>`);
     const pinta = () => {
       let texto = '', nota = '', extra = '';
-      if (modo === 'lista') { const l = cargaListaQr(); texto = l.texto; nota = l.total ? `${l.n} de ${l.total} libros caben en el código.` : 'Tu lista de deseos está vacía.'; if (!l.total) texto = ''; $('#qx', b).innerHTML = ''; }
+      if (modo === 'lista') { const l = cargaListaQr(); texto = l.texto; nota = l.total ? `${l.n} de ${pl(l.total, 'libro', 'libros')} caben en el código.` : 'Tu lista de deseos está vacía.'; if (!l.total) texto = ''; $('#qx', b).innerHTML = ''; }
       else if (modo === 'app') { texto = textoApp(); nota = 'Enlace para instalar la app.'; $('#qx', b).innerHTML = ''; }
       else {
         const libros = S.books.filter(x => x.s !== 'leido'), hoy = new Date(), f = new Date(hoy.getTime() + 28 * 864e5).toISOString().slice(0, 10);
@@ -482,7 +483,7 @@ function revisarLomos(texto) {
     }
     boton($('#lbs', o), 'Buscar', false);
     const pinta = () => {
-      res.innerHTML = `<div style="display:grid;gap:6px;max-height:34vh;overflow:auto">${items.map((it, k) => `<label class="chk2" style="align-items:flex-start"><input type="checkbox" data-k="${k}" ${it.on ? 'checked' : ''}><span><b>${esc(it.t)}</b><br><span class="small">${esc(it.a)}${it.rep ? ' · ya lo tienes' : it.sin ? ' · sin coincidencia, se agrega como lo leí' : ''}</span></span></label>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn" id="lad">Agregar ${items.filter(i => i.on).length} libros</button></div>`;
+      res.innerHTML = `<div style="display:grid;gap:6px;max-height:34vh;overflow:auto">${items.map((it, k) => `<label class="chk2" style="align-items:flex-start"><input type="checkbox" data-k="${k}" ${it.on ? 'checked' : ''}><span><b>${esc(it.t)}</b><br><span class="small">${esc(it.a)}${it.rep ? ' · ya lo tienes' : it.sin ? ' · sin coincidencia, se agrega como lo leí' : ''}</span></span></label>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn" id="lad">Agregar ${pl(items.filter(i => i.on).length, 'libro', 'libros')}</button></div>`;
       $$('input', res).forEach(c => c.onchange = () => { items[+c.dataset.k].on = c.checked; pinta(); });
       $('#lad', res).onclick = async () => {
         const bt = $('#lad', res); boton(bt, 'Agregando…', true); let n = 0;
@@ -491,7 +492,7 @@ function revisarLomos(texto) {
           const col = cover ? await coverColors(cover, it.t) : fallbackColors(it.t);
           await addBook({ t: it.t, a: it.a, p: it.p || 250, f: 'Papel', hasFile: false, cover, ...(it.anio ? { anio: it.anio } : {}), ...((it.gen || []).length ? { gen: it.gen } : {}), ...col }); n++;
         }
-        closeSheet(); toast(`${n} libros agregados a «Por leer»`);
+        closeSheet(); toast(`${pl(n, 'libro agregado', 'libros agregados')} a «Por leer»`);
       };
     };
     pinta();

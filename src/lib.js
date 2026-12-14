@@ -1,3 +1,4 @@
+import { pl } from './plural.js';
 import { setStatus } from './state.js';
 import { S, ST, cnt, byId, moveBook, moveToIndex, spineGeom, saveMeta, startManual, arrange, removePiso, reorderPisos, newId, pisoOf } from './state.js';
 import { P, setPref } from './prefs.js';
@@ -81,7 +82,7 @@ export function drawLib(ctx) {
   }
   const cols = [...S.meta.cols, ...smart().map(x => ({ id: 's:' + x.id, n: '✦ ' + x.n }))];
   v.innerHTML = `<div class="glow"></div>
-  <div class="apphead"><div><h2>Mi biblioteca</h2><div class="sub">${S.books.length} libros · ${cnt('leido')} leídos</div></div>
+  <div class="apphead"><div><h2>Mi biblioteca</h2><div class="sub">${pl(S.books.length, 'libro', 'libros')} · ${pl(cnt('leido'), 'leído', 'leídos')}</div></div>
     <div class="row" style="gap:8px"><button class="iconbtn" id="srch" aria-label="Buscar">${ic('search')}</button><button class="iconbtn" id="syn" aria-label="Sincronizar con Google Drive">${ic('cloud')}</button>
     <button class="iconbtn" id="reo" aria-pressed="${u.reorder}" aria-label="Reordenar libros" ${S.books.length < 2 ? 'hidden' : ''}>${ic('move')}</button></div></div>
   ${S.books.length ? `<div class="tb"><div class="fbar"><div class="chips" id="chips"><span class="ind" id="ind"></span>${FL.map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="${f === k}">${n} <em>${count(k)}</em></button>`).join('')}</div></div>

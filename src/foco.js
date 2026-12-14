@@ -1,4 +1,5 @@
 // Sesiones de foco: un tiempo fijo de lectura con aviso para descansar la vista (20-20-20), pausas y un historial.
+import { pl } from './plural.js';
 import { S, byId, saveMeta, addPages, addTime, today } from './state.js';
 import { pagesToday } from './metrics.js';
 import { $, $$, esc, openSheet, closeSheet, toast } from './ui.js';
@@ -27,7 +28,7 @@ export function abrirFoco() {
 function empezar(dur, libroId, ojos, noMol) {
   s = { dur, restante: dur * 60, fin: Date.now() + dur * 60000, corre: true, libroId, p0: pagesToday(), vioLector: false, ojos, noMol, seg: 0, proxOjos: 20 * 60, ini: Date.now() };
   if (noMol && A?.noMolestar) { try { A.noMolestar(true); } catch { } }
-  s.tI = setInterval(tick, 500); pildora(false); toast(`Sesión de ${dur} minutos: ¡a leer!`);
+  s.tI = setInterval(tick, 500); pildora(false); toast(`Sesión de ${pl(dur, 'minuto', 'minutos')}: ¡a leer!`);
 }
 function tick() {
   if (!s) return;
@@ -60,7 +61,7 @@ async function terminar(manual = false) {
   if (!s) return; const x = s; s = null; clearInterval(x.tI); $('#fpill')?.remove();
   if (x.noMol && A?.noMolestar) { try { A.noMolestar(false); } catch { } }
   const real = Math.max(1, Math.round(((x.dur * 60) - (manual ? Math.max(0, (x.fin - Date.now()) / 1000) : 0)) / 60)), dp = Math.max(0, pagesToday() - x.p0);
-  const o = openSheet(`<h3>${manual ? 'Sesión terminada' : '¡Sesión completa!'}</h3><div class="sub">${real} minutos de lectura${dp ? ` · ${dp} páginas` : ''}.</div>
+  const o = openSheet(`<h3>${manual ? 'Sesión terminada' : '¡Sesión completa!'}</h3><div class="sub">${pl(real, 'minuto', 'minutos')} de lectura${dp ? ` · ${pl(dp, 'página', 'páginas')}` : ''}.</div>
     ${x.vioLector ? '' : `<label style="display:grid;gap:4px;margin-top:12px;font-size:13px">¿Cuántas páginas leíste?<input id="fp" type="number" min="0" value="0" inputmode="numeric"></label>`}
     <div class="sub" style="margin-top:12px">¿Cómo fue esta sesión?</div><div class="row" id="fmo" style="gap:6px;margin-top:6px">${['Tranquila', 'Absorbente', 'Cansada', 'Difícil'].map(m => `<button class="chip" data-m="${m}" aria-pressed="false">${m}</button>`).join('')}</div>
     ${!manual ? '<p style="margin-top:12px;font-style:italic">Descansa unos minutos. Estírate y toma agua.</p>' : ''}

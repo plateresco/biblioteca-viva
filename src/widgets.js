@@ -1,4 +1,5 @@
 // Datos para los widgets de la pantalla de inicio de Android (libro actual, racha y meta de hoy).
+import { pl } from './plural.js';
 import { A } from './native.js';
 import { S, onChange } from './state.js';
 import { P } from './prefs.js';
@@ -15,7 +16,7 @@ export function contextoAvisos() {
     const d30 = new Date(); d30.setDate(d30.getDate() - 30); const ini = d30.toISOString().slice(0, 10);
     const prom = S.log.filter(l => l.date >= ini).reduce((a, l) => a + (l.pages || 0), 0) / 30;
     const pl = planes().map(b => ({ b, c: calculo(b) })).filter(x => x.c.tarde || (x.c.ppd > Math.max(8, prom * 1.5))).sort((a, z) => z.c.ppd - a.c.ppd)[0];
-    if (pl) out.plan = { txt: pl.c.tarde ? `Pasó la fecha de «${pl.b.t}»: aún te quedan ${pl.c.quedan} páginas` : `Vas con retraso con «${pl.b.t}»: necesitas ${pl.c.ppd} páginas por día` };
+    if (pl) out.plan = { txt: pl.c.tarde ? `Pasó la fecha de «${pl.b.t}»: aún te quedan ${pl(pl.c.quedan, 'página', 'páginas')}` : `Vas con retraso con «${pl.b.t}»: necesitas ${pl(pl.c.ppd, 'página', 'páginas')} por día` };
   } catch { }
   return out;
 }

@@ -1,4 +1,5 @@
 // Imágenes para compartir (frases, resumen del año y estante). Se dibujan en el dispositivo; nada se sube a ningún servidor.
+import { pl } from './plural.js';
 import { S, spineGeom } from './state.js';
 import { toast } from './ui.js';
 import { A, blobToB64 } from './native.js';
@@ -38,8 +39,8 @@ export async function imgYear(st, year) {
   g.addColorStop(0, '#16262A'); g.addColorStop(.6, '#23395B'); g.addColorStop(1, '#3A2D4F'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.fillStyle = '#E4B861'; x.font = `700 32px ${SANS}`; x.fillText(`TU ${year} EN LIBROS`, 90, 150);
   x.fillStyle = '#F6EFDD'; x.font = `400 84px ${DISPLAY}`; x.fillText(`${st.books} ${st.books === 1 ? 'libro' : 'libros'}`, 90, 330);
-  x.font = `400 56px ${DISPLAY}`; x.fillText(`${st.pages.toLocaleString('es-CL')} páginas`, 90, 430);
-  if (st.hours) x.fillText(`${st.hours} horas de lectura`, 90, 510);
+  x.font = `400 56px ${DISPLAY}`; x.fillText(`${pl(st.pages.toLocaleString('es-CL'), 'página', 'páginas')}`, 90, 430);
+  if (st.hours) x.fillText(`${pl(st.hours, 'hora', 'horas')} de lectura`, 90, 510);
   x.fillStyle = '#C9D3CF'; x.font = `400 34px ${SANS}`;
   st.list.slice(0, 8).forEach((b, i) => x.fillText('· ' + b.t.slice(0, 40), 90, 650 + i * 56));
   x.fillStyle = '#A9B7B3'; x.font = `400 30px ${SANS}`; x.fillText('Mi Biblioteca Viva', 90, H - 90);

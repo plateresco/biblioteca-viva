@@ -1,4 +1,5 @@
 // Más cifras: velocidad por libro, géneros, comparación con el año pasado y libro del mes.
+import { pl } from './plural.js';
 import { S, MES, coverUrl } from './state.js';
 import { $, esc, toast } from './ui.js';
 import { imgTarjeta, shareImage } from './share.js';
@@ -29,7 +30,7 @@ export function htmlMasCifras() {
     <div class="card"><h3>Velocidad por libro</h3><div class="sub">Páginas por hora, según tu tiempo de lectura</div>
       ${vel.length ? vel.map(x => `<div class="vrow2"><span>${esc(x.b.t.slice(0, 26))}</span><div class="pbar"><i style="width:${x.v / vmax * 100}%"></i></div><b>${x.v}</b></div>`).join('') : '<div class="sub" style="margin-top:8px">Aparece cuando lees con el lector abierto o con una sesión de lectura.</div>'}</div>
     ${htmlGenero()}
-    <div class="card"><h3>Libro del mes</h3>${mes ? `<div class="resume" style="margin-top:8px"><span class="rcov" style="--c1:${mes.b.c1 || '#555'};${coverUrl(mes.b) ? `--art:url('${coverUrl(mes.b)}')` : ''}"></span><div style="min-width:0;flex:1"><b>${esc(mes.b.t)}</b><span>${mes.p} páginas en ${MES[now.getMonth()]}</span></div></div><button class="go" id="shm" style="margin-top:8px">Compartir como imagen</button>` : '<div class="sub" style="margin-top:8px">Cuando leas este mes, aquí aparece el que más páginas lleva.</div>'}</div></div>`;
+    <div class="card"><h3>Libro del mes</h3>${mes ? `<div class="resume" style="margin-top:8px"><span class="rcov" style="--c1:${mes.b.c1 || '#555'};${coverUrl(mes.b) ? `--art:url('${coverUrl(mes.b)}')` : ''}"></span><div style="min-width:0;flex:1"><b>${esc(mes.b.t)}</b><span>${pl(mes.p, 'página', 'páginas')} en ${MES[now.getMonth()]}</span></div></div><button class="go" id="shm" style="margin-top:8px">Compartir como imagen</button>` : '<div class="sub" style="margin-top:8px">Cuando leas este mes, aquí aparece el que más páginas lleva.</div>'}</div></div>`;
 }
 
 // Géneros: gráfico circular con el periodo a elegir; al tocar un género se ve su cantidad al centro.
@@ -57,13 +58,13 @@ function bindGenero(v) {
   c.querySelectorAll('[data-gi]').forEach(b => b.onclick = () => { gSel = gSel === +b.dataset.gi ? -1 : +b.dataset.gi; c.outerHTML = htmlGenero(); bindGenero(v); });
   $('#shg', c)?.addEventListener('click', async () => {
     const { l, tot } = generos(); if (!l.length) return; toast('Preparando la imagen…');
-    await shareImage(await imgTarjeta({ g: ['#33505C', '#10202a'], k: 'Lo que leo', big: l[0][0].slice(0, 22), p: l.slice(0, 4).map(([g, n]) => `${g}: ${n}`).join(' · ') + ` · ${tot} libros` }), 'mis-generos.png', 'Mis géneros');
+    await shareImage(await imgTarjeta({ g: ['#33505C', '#10202a'], k: 'Lo que leo', big: l[0][0].slice(0, 22), p: l.slice(0, 4).map(([g, n]) => `${g}: ${n}`).join(' · ') + ` · ${pl(tot, 'libro', 'libros')}` }), 'mis-generos.png', 'Mis géneros');
   });
 }
 export function bindMasCifras(v) {
   bindGenero(v);
   $('#shm', v)?.addEventListener('click', async () => {
     const m = libroDelMes(); if (!m) return;
-    toast('Preparando la imagen…'); await shareImage(await imgTarjeta({ g: ['#33505C', '#10202a'], k: 'Mi libro del mes', big: m.b.t.slice(0, 40), p: `${m.p} páginas en ${MES[new Date().getMonth()]}.` }), 'libro-del-mes.png', 'Mi libro del mes');
+    toast('Preparando la imagen…'); await shareImage(await imgTarjeta({ g: ['#33505C', '#10202a'], k: 'Mi libro del mes', big: m.b.t.slice(0, 40), p: `${pl(m.p, 'página', 'páginas')} en ${MES[new Date().getMonth()]}.` }), 'libro-del-mes.png', 'Mi libro del mes');
   });
 }

@@ -1,4 +1,5 @@
 // Panel de ficha del libro seleccionado (se ve en pantallas anchas, a la derecha de la estantería).
+import { pl } from './plural.js';
 import { S, ST, byId, coverUrl } from './state.js';
 import { $, esc, ic } from './ui.js';
 import { openScene } from './scene.js';
@@ -14,7 +15,7 @@ export function drawDetail(ctx) {
   const cols = (b.cols || []).map(id => S.meta.cols.find(c => c.id === id)?.n).filter(Boolean);
   d.innerHTML = `<div class="dp"><div class="dc"><div class="dcov" style="--c1:${b.c1 || '#555'};${cu ? `--art:url('${cu}')` : ''}">${cu ? '' : `<span>${esc(b.t)}</span>`}</div>
     <div><h3>${esc(b.t)}</h3><div class="au">${esc(b.a)}</div><span class="spill" style="--c:${st.c}"><i></i>${st.n} · ${b.p} págs.</span>${b.rating ? `<div style="margin-top:8px">${starsHTML(b.rating)}</div>` : ''}</div></div>
-    <div class="pbar" style="margin-top:14px"><i style="width:${pct}%"></i></div><div class="small" style="margin-top:4px;color:var(--r-muted)">${b.r || 0} de ${b.p} páginas</div>
+    <div class="pbar" style="margin-top:14px"><i style="width:${pct}%"></i></div><div class="small" style="margin-top:4px;color:var(--r-muted)">${b.r || 0} de ${pl(b.p, 'página', 'páginas')}</div>
     ${b.syn ? `<p>${esc(b.syn)}</p>` : ''}
     ${cols.length || b.loan || b.series ? `<div class="small" style="color:var(--r-muted);margin-bottom:10px">${[b.series ? `Serie: ${esc(b.series)}` : '', cols.length ? `Colecciones: ${cols.map(esc).join(', ')}` : '', b.loan ? `Prestado a ${esc(b.loan.to)}` : ''].filter(Boolean).join(' · ')}</div>` : ''}
     <div class="btns">${b.hasFile ? `<button class="go" data-a="read">${b.progress > 0 && b.s !== 'leido' ? 'Continuar' : 'Abrir en el lector'}</button>` : `<button class="go" data-a="sheet">Registrar avance</button>`}
