@@ -52,6 +52,7 @@ export function drawStats() {
    <div class="wrapped"><small>Tu ${yr} en libros</small><h3>${ys.books ? `Leíste ${ys.books} ${ys.books === 1 ? 'libro' : 'libros'} este año` : 'Tu resumen del año va tomando forma'}</h3>
      <div class="wgrid"><div><b>${fmt(ys.pages)}</b><span>páginas</span></div><div><b>${ys.books}</b><span>libros</span></div><div><b>${ys.hours ? ys.hours + ' h' : '–'}</b><span>de lectura</span></div></div><div class="row" style="gap:8px;margin-top:10px"><button class="go" id="shy">${ic('image')}Compartir como imagen</button><button class="go" id="may">Ver mi año</button></div></div>
   </div>`;
+  compactar(v);
   $$('[data-m]', v).forEach(b => b.onclick = () => { S.ui.statsMode = b.dataset.m; drawStats(); });
   $('#goal', v).onchange = e => { setPref('goalYear', Math.max(1, +e.target.value || 12)); drawStats(); };
   $('#may', v).onclick = () => abrirAnio(yr);
@@ -65,3 +66,38 @@ export function drawStats() {
   heat.addEventListener('pointerleave', () => tip.style.opacity = 0);
 }
 function tipEl() { let t = $('#tipc'); if (!t) { t = document.createElement('div'); t.id = 'tipc'; t.className = 'tipc'; document.body.appendChild(t); } return t; }
+
+// Arriba, una sola tarjeta con semana, mes o año; los gráficos detallados quedan bajo «Más cifras».
+let periodo = 'semana';
+function serie(p) {
+  const hoy = new Date(), paginas = new Map(); for (const l of S.log) paginas.set(l.date, (paginas.get(l.date) || 0) + (l.pages || 0));
+  const fechas = [];
+  if (p === 'semana') { const d = new Date(hoy); d.setDate(d.getDate() - (d.getDay() + 6) % 7); for (let i = 0; i < 7; i++) { fechas.push([iso(d), 'LMMJVSD'[i]]); d.setDate(d.getDate() + 1); } return { barras: fechas.map(([f, n]) => [n, paginas.get(f) || 0]), texto: 'esta semana' }; }
+  if (p === 'mes') { const fin = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate(), b = []; for (let i = 1; i <= fin; i++) b.push([i % 7 === 1 ? String(i) : '', paginas.get(iso(new Date(hoy.getFullYear(), hoy.getMonth(), i))) || 0]); return { barras: b, texto: 'en ' + MES[hoy.getMonth()] }; }
+  const b = Array.from({ length: 12 }, (_, m) => ['EFMAMJJASOND'[m], 0]); for (const [f, n] of paginas) if (f.startsWith(String(hoy.getFullYear()))) b[+f.slice(5, 7) - 1][1] += n;
+  return { barras: b, texto: 'en ' + hoy.getFullYear() };
+}
+function compactar(v) {
+  const pad = v.querySelector('.pad'), tiles = pad?.querySelector('.tiles'); if (!tiles) return;
+  const caja = document.createElement('div'); caja.className = 'card resumen';
+  const pinta = () => {
+    const s = serie(periodo), total = s.barras.reduce((a, x) => a + x[1], 0), max = Math.max(1, ...s.barras.map(x => x[1]));
+    caja.innerHTML = `<div class="seg2">${[['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']].map(([k, n]) => `<button data-p="${k}" aria-pressed="${periodo === k}">${n}</button>`).join('')}</div>
+      <b class="rnum">${total.toLocaleString('es-CL')}</b><div class="sub">${total === 1 ? 'página' : 'páginas'} ${s.texto}</div>
+      <div class="rbars">${s.barras.map(([n, x]) => `<span><i class="${x ? 'on' : ''}" style="height:${x ? Math.max(8, x / max * 64) : 4}px"></i>${n}</span>`).join('')}</div>`;
+    caja.querySelectorAll('[data-p]').forEach(x => x.onclick = () => { periodo = x.dataset.p; pinta(); });
+  };
+  pinta();
+  const dias = new Set(S.log.filter(l => l.pages > 0 || l.secs > 0).map(l => l.date)).size;
+  const resto = [...pad.children].filter(c => c !== tiles);
+  const mas = document.createElement('button'), dentro = document.createElement('div');
+  mas.className = 'hoymas'; dentro.className = 'cifresto';
+  let abierto = false; try { abierto = localStorage.getItem('bv-cifmas') === '1'; } catch { }
+  mas.innerHTML = `<span><b>Más cifras</b><small>Año completo, horas, meta y formatos</small></span>${ic('chevron')}`;
+  const pon = () => { mas.setAttribute('aria-expanded', String(abierto)); dentro.hidden = !abierto; };
+  mas.onclick = () => { abierto = !abierto; try { localStorage.setItem('bv-cifmas', abierto ? '1' : '0'); } catch { } pon(); };
+  dentro.appendChild(tiles); resto.forEach(c => dentro.appendChild(c));
+  pad.append(caja);
+  if (dias < 3) pad.insertAdjacentHTML('beforeend', `<div class="card" style="text-align:center"><h3>Con ${3 - dias} ${3 - dias === 1 ? 'día' : 'días'} más verás tu ritmo</h3><div class="sub">Aquí aparecerán tu mejor hora y cuánto tardas en terminar un libro.</div></div>`);
+  pad.append(mas, dentro); pon();
+}

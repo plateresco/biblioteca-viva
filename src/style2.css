@@ -901,3 +901,19 @@ label.chk,label.chk2{gap:12px;align-items:center}
 #scene .info.hoja .row{display:flex;flex-wrap:wrap}
 #scene .info.hoja .bt{justify-content:center;flex:1}
 #scene .info.hoja .bt:first-child{flex-basis:100%;padding:14px}
+
+/* ============ Tanda 11 · C: Apariencia, Cifras y Frases ============ */
+.swatches{grid-template-columns:repeat(3,minmax(0,1fr))}@media (min-width:640px){.swatches{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}
+.swatches button{padding:8px;gap:6px;font-size:12.5px;transition:transform .15s,border-color .25s}.swatches button[aria-pressed="true"]{transform:scale(1.04)}.swatches small{display:none}
+.mtema{display:flex;flex-direction:column;gap:5px;width:100%;height:86px;padding:8px 7px;border-radius:var(--r-s);background:var(--f);border:1px solid rgba(128,128,128,.3)}
+.mtema u{height:22px;border-radius:5px;background:var(--c)}.mtema s{height:4px;border-radius:3px;background:var(--t);opacity:.55}.mtema s:nth-of-type(2){width:62%}.mtema em{margin-top:auto;height:10px;width:70%;border-radius:6px;background:var(--a)}
+.hoyord .it{transition:transform .2s}.hoyord .it.lleva{transition:none;position:relative;z-index:2;box-shadow:var(--s3)}
+.hoyord .it .asa{touch-action:none;cursor:grab;font-size:19px;color:var(--muted);padding:6px 10px}
+.hoyord .it.off b{text-decoration:none}
+.resumen .rnum{display:block;font:400 44px/1.1 var(--f-display);margin-top:14px}
+.resumen .rbars{display:flex;align-items:flex-end;gap:3px;height:84px;margin-top:12px}.rbars span{flex:1;min-width:0;display:grid;gap:5px;justify-items:center;align-content:end;font-size:11px;color:var(--muted);white-space:nowrap}
+.rbars i{display:block;width:100%;border-radius:4px;background:var(--line);transition:height .36s cubic-bezier(.2,.8,.2,1)}.rbars i.on{background:var(--accent)}
+.cifresto[hidden]{display:none}
+.q{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .2s}.q.presiona{transform:scale(.97);transition:transform .43s}
+.q .qa button:not(.qmas){display:none}.q .qa .qmas{font-size:20px;line-height:1;min-width:40px;min-height:36px;justify-content:center}
+.opciones{display:grid;gap:6px}.opcion{position:relative;overflow:hidden;width:100%;min-height:50px;padding:12px 16px;border-radius:var(--r-m);background:var(--surface2);color:var(--ink);font-weight:600;font-size:14px;text-align:left}.opcion.peligro{color:var(--bad)}

@@ -39,7 +39,7 @@ export function drawFrases(ctx) {
   function card(n) {
     const b = byId(n.bookId), cu = b && coverUrl(b), c = b?.c1 || '#555';
     return `<div class="q ${tpl}" data-id="${n.id}" style="--bc:${c};${cu && tpl === 'libro' ? `--art:url('${cu}')` : ''}"><span class="hdot" style="background:${HL[n.color] || HL.amarillo}"></span><q>“${esc(n.text)}”</q>${n.comment ? `<div class="qnote">${esc(n.comment)}</div>` : ''}${etiquetasDe(n).length ? `<div class="qtags">${etiquetasDe(n).map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : ''}<div class="src"><span>${esc(n.title || '')}</span>
-      <span class="qa"><button data-nt="${n.id}" aria-label="${n.comment ? 'Editar nota' : 'Agregar nota'}">${ic('edit')}Nota</button><button data-sh="${n.id}" aria-label="Compartir como imagen">${ic('image')}Compartir</button>${b?.hasFile && (n.cfi || n.pdfPag) ? `<button data-go="${n.id}" aria-label="Ir al pasaje">${ic('arrow')}</button>` : ''}<button data-del="${n.id}" aria-label="Borrar">${ic('trash')}</button></span></div></div>`;
+      <span class="qa"><button class="qmas" data-mas="${n.id}" aria-label="Opciones de esta frase">⋯</button><button data-nt="${n.id}" aria-label="${n.comment ? 'Editar nota' : 'Agregar nota'}">${ic('edit')}Nota</button><button data-sh="${n.id}" aria-label="Compartir como imagen">${ic('image')}Compartir</button>${b?.hasFile && (n.cfi || n.pdfPag) ? `<button data-go="${n.id}" aria-label="Ir al pasaje">${ic('arrow')}</button>` : ''}<button data-del="${n.id}" aria-label="Borrar">${ic('trash')}</button></span></div></div>`;
   }
   $('#nq', v).onclick = () => newQuote(ctx);
   $('#exq', v)?.addEventListener('click', () => abrirExportar(qbook ? +qbook : null));
@@ -62,6 +62,23 @@ export function drawFrases(ctx) {
     else if (go) { const n = S.notes.find(x => x.id === +go.dataset.go); ctx.openReader(n.bookId, n.pdfPag || n.cfi); }
     else if (del) { borrarConDeshacer(S.notes.find(x => x.id === +del.dataset.del), ctx); }
   });
+  // Mantener presionada una frase (o tocar ⋯) abre las acciones en grande.
+  const qz = $('#quotes', v);
+  const menu = tarjeta => {
+    const ops = [['data-nt', 'Escribir una nota'], ['data-sh', 'Compartir como imagen'], ['data-go', 'Ir al pasaje'], ['data-del', 'Borrar']].filter(([a]) => tarjeta.querySelector(`[${a}]`));
+    const o = openSheet(`<h3>Frase</h3><div class="sub" style="font-style:italic;margin-bottom:12px">«${esc((tarjeta.querySelector('q')?.textContent || '').replace(/^“|”$/g, '').slice(0, 120))}…»</div><div class="opciones">${ops.map(([a, n]) => `<button class="opcion ${a === 'data-del' ? 'peligro' : ''}" data-op="${a}">${n}</button>`).join('')}</div>`);
+    $$('[data-op]', o).forEach(b => b.onclick = () => { closeSheet(); tarjeta.querySelector(`[${b.dataset.op}]`)?.click(); });
+  };
+  let pr = null;
+  const sueltaP = () => { if (!pr) return; clearTimeout(pr.t); pr.c.classList.remove('presiona'); pr = null; };
+  qz?.addEventListener('pointerdown', e => {
+    const c = e.target.closest('.q'); if (!c || e.target.closest('button,a')) return;
+    c.classList.add('presiona'); pr = { c, x: e.clientX, y: e.clientY, t: setTimeout(() => { sueltaP(); sw = null; c.style.transform = ''; haptic('pesado'); menu(c); }, 430) };
+  });
+  qz?.addEventListener('pointermove', e => { if (pr && Math.hypot(e.clientX - pr.x, e.clientY - pr.y) > 8) sueltaP(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => qz?.addEventListener(t, sueltaP));
+  qz?.addEventListener('contextmenu', e => e.preventDefault());
+  qz?.addEventListener('click', e => { const m = e.target.closest('[data-mas]'); if (m) menu(m.closest('.q')); });
   // Deslizar una frase: a la izquierda se borra (con «Deshacer»), a la derecha se comparte.
   let sw = null;
   const qs = $('#quotes', v);

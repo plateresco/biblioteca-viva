@@ -75,6 +75,12 @@ const MENU = [
 ];
 
 const favoritos = () => { try { return JSON.parse(localStorage.getItem('bv-fav') || '[]'); } catch { return []; } };
+// Miniatura de cada tema, con sus colores de fondo, tarjeta, texto y botón.
+const MINIS = { noche: ['#0E1417', '#1E2A30', '#E6ECE9', '#62B7AB'], dia: ['#EFE6D2', '#F8F2E3', '#2B2314', '#1E5F5A'], sepia: ['#21170E', '#37291B', '#F1E3C6', '#D99A4E'], negro: ['#000000', '#0E1214', '#E6ECE9', '#62B7AB'], papel: ['#EADFC6', '#F4EAD3', '#3B2D1B', '#8A4B25'], contraste: ['#000000', '#161616', '#FFFFFF', '#FFD400'] };
+const miniTema = k => {
+  const [f, c, t, a] = MINIS[k] || MINIS.noche, mitad = k === 'auto' || k === 'hora';
+  return `<span class="mtema" style="--f:${mitad ? 'linear-gradient(115deg,#EFE6D2 50%,#0E1417 50%)' : f};--c:${c};--t:${t};--a:${a}" aria-hidden="true"><u></u><s></s><s></s><em></em></span>`;
+};
 const grupoAbierto = () => { try { return localStorage.getItem('bv-grupo') ?? 'Leer'; } catch { return 'Leer'; } };
 const GRUPOS = [
   ['Leer', '#62B7AB', ['quehoy', 'foco', 'plan', 'racha', 'avisos', 'retos', 'bingo', 'glosario', 'personajes', 'buscar', 'traducir', 'notasvoz', 'asistente', 'vozneuronal', 'recordatorio']],
@@ -203,7 +209,7 @@ const PAGES = {
   },
   /* ---- Apariencia ---- */
   apariencia(b, ctx, redraw) {
-    b.innerHTML = `<div class="swatches">${THEMES.map(([k, n, s, c]) => `<button data-t="${k}" aria-pressed="${P.theme === k}"><i style="background:${c}"></i>${n}<small>${s}</small></button>`).join('')}</div>
+    b.innerHTML = `<div class="swatches">${THEMES.map(([k, n, s, c]) => `<button data-t="${k}" aria-pressed="${P.theme === k}">${miniTema(k)}${n}<small>${s}</small></button>`).join('')}</div>
       <div class="card"><h3>Tamaño del texto</h3><div class="sub">Afecta a toda la app, no solo al lector.</div><div class="ctl2"><span>A</span><input id="ts" type="range" min="85" max="135" step="5" value="${P.textScale}" aria-label="Tamaño del texto"><span style="font-size:1.4em">A</span><output id="tso">${P.textScale} %</output></div>
       <p class="prev">Así se ve un texto de ejemplo: «En un lugar de la Mancha, de cuyo nombre no quiero acordarme».</p></div>
       <div class="card"><h3>Color de acento</h3><div class="sub">Botones, pestañas y detalles.</div><div class="dotrow" id="d-acc">${ACENTOS.map(([c, n]) => c ? `<button data-c="${c}" style="background:${c}" aria-label="${n}" aria-pressed="${P.accent === c}"></button>` : `<button class="t" data-c="" aria-pressed="${!P.accent}">${n}</button>`).join('')}</div></div>
@@ -230,15 +236,20 @@ const PAGES = {
     const ord = () => { const o = [...(P.hoyOrder || [])]; HOY_CARDS.forEach(([k]) => { if (!o.includes(k)) o.push(k); }); return o.filter(k => HOY_CARDS.some(c => c[0] === k)); };
     const dibujaHoy = () => {
       const o = ord(), hide = P.hoyHide || [];
-      $('#d-hoy', b).innerHTML = o.map((k, i) => `<div class="it ${hide.includes(k) ? 'off' : ''}"><b>${HOY_CARDS.find(c => c[0] === k)[1]}</b><button data-u="${i}" aria-label="Subir">↑</button><button data-dn="${i}" aria-label="Bajar">↓</button><button data-h="${k}" aria-label="${hide.includes(k) ? 'Mostrar' : 'Esconder'}">${hide.includes(k) ? '◌' : '●'}</button></div>`).join('');
+      $('#d-hoy', b).innerHTML = o.map((k, i) => { const n = HOY_CARDS.find(c => c[0] === k)[1]; return `<div class="it ${hide.includes(k) ? 'off' : ''}" data-i="${i}"><button class="asa" aria-label="Arrastrar ${n}. Con las flechas también se mueve.">≡</button><b>${n}</b><input type="checkbox" data-h="${k}" ${hide.includes(k) ? '' : 'checked'} aria-label="Mostrar ${n}"></div>`; }).join('');
     };
     dibujaHoy();
-    $('#d-hoy', b).addEventListener('click', e => {
-      const x = e.target.closest('button'); if (!x) return; const o = ord();
-      if (x.dataset.u != null && +x.dataset.u > 0) { const i = +x.dataset.u; [o[i - 1], o[i]] = [o[i], o[i - 1]]; setPref('hoyOrder', o); }
-      else if (x.dataset.dn != null && +x.dataset.dn < o.length - 1) { const i = +x.dataset.dn; [o[i + 1], o[i]] = [o[i], o[i + 1]]; setPref('hoyOrder', o); }
-      else if (x.dataset.h) { const h = new Set(P.hoyHide || []); h.has(x.dataset.h) ? h.delete(x.dataset.h) : h.add(x.dataset.h); setPref('hoyHide', [...h]); }
-      dibujaHoy();
+    const caja = $('#d-hoy', b);
+    const mueve = (de, a) => { const o = ord(); a = Math.max(0, Math.min(o.length - 1, a)); if (a === de) return false; const [x] = o.splice(de, 1); o.splice(a, 0, x); setPref('hoyOrder', o); return true; };
+    caja.addEventListener('change', e => { const k = e.target.dataset.h; if (!k) return; const h = new Set(P.hoyHide || []); e.target.checked ? h.delete(k) : h.add(k); setPref('hoyHide', [...h]); e.target.closest('.it').classList.toggle('off', !e.target.checked); });
+    caja.addEventListener('keydown', e => { const it = e.target.closest('.asa')?.parentNode; if (!it || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return; e.preventDefault(); const i = +it.dataset.i, j = i + (e.key === 'ArrowUp' ? -1 : 1); if (mueve(i, j)) { dibujaHoy(); $$('.asa', caja)[j]?.focus(); } });
+    caja.addEventListener('pointerdown', e => {
+      const asa = e.target.closest('.asa'); if (!asa) return; e.preventDefault();
+      const it = asa.parentNode, y0 = e.clientY, i = +it.dataset.i, alto = it.offsetHeight + 8; let d = 0;
+      asa.setPointerCapture(e.pointerId); it.classList.add('lleva');
+      const mv = ev => { d = ev.clientY - y0; it.style.transform = `translateY(${d}px) scale(1.02)`; const hasta = i + Math.round(d / alto); [...caja.children].forEach((x, k) => { if (x === it) return; x.style.transform = k > i && k <= hasta ? `translateY(${-alto}px)` : k < i && k >= hasta ? `translateY(${alto}px)` : ''; }); };
+      const fin = () => { asa.removeEventListener('pointermove', mv); asa.removeEventListener('pointerup', fin); asa.removeEventListener('pointercancel', fin); mueve(i, i + Math.round(d / alto)); dibujaHoy(); };
+      asa.addEventListener('pointermove', mv); asa.addEventListener('pointerup', fin); asa.addEventListener('pointercancel', fin);
     });
     $$('.swatches button', b).forEach(x => x.onclick = () => { setPref('theme', x.dataset.t); redraw(); });
     $('#ts', b).oninput = e => { setPref('textScale', +e.target.value); $('#tso').textContent = e.target.value + ' %'; };
