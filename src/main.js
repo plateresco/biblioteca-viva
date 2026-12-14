@@ -13,6 +13,8 @@ import { registerSW } from 'virtual:pwa-register';
 import { S, load, onChange, byId } from './state.js';
 import { P, setPref, THEMES } from './prefs.js';
 import { $, $$, ic, reduce, contarNumeros } from './ui.js';
+import { iniciarBarras } from './barras.js';
+iniciarBarras();
 import { drawLib, selectBook, isWide } from './lib.js';
 import { drawHoy } from './hoy.js';
 import { openCover, openAdd } from './sheets.js';

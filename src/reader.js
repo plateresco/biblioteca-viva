@@ -39,11 +39,12 @@ export async function openReader(id, cfiTarget) {
     <div class="rbar">
       <button class="iconbtn" id="rBack" aria-label="Volver a la biblioteca">${ic('back')}</button>
       <div class="ti"><b>${esc(b.t)}</b><span id="rLoc">Abriendo…</span></div>
-      <button class="iconbtn" id="rToc" aria-label="Capítulos">${ic('menu')}</button>
-      <button class="iconbtn" id="rSearch" aria-label="Buscar en el libro">${ic('search')}</button>
+      <button class="iconbtn" id="rToc" aria-label="Capítulos" hidden>${ic('menu')}</button>
+      <button class="iconbtn" id="rSearch" aria-label="Buscar en el libro" hidden>${ic('search')}</button>
       <button class="iconbtn" id="rMark" aria-label="Marcar esta página" aria-pressed="false">${ic('bookmark')}</button>
-      <button class="iconbtn" id="rNotes" aria-label="Subrayados">${ic('quote')}</button>
+      <button class="iconbtn" id="rNotes" aria-label="Subrayados" hidden>${ic('quote')}</button>
       <button class="iconbtn" id="rOpt" aria-label="Letra y voz">${ic('aa')}</button>
+      <button class="iconbtn" id="rMas" aria-label="Más opciones" aria-haspopup="menu">${ic('more')}</button>
     </div>
     <div class="vwrap"><div id="viewer"></div><div class="rskel" id="rskel" aria-hidden="true">${[90, 100, 96, 100, 70, 0, 100, 94, 100, 60].map(w => w ? `<div class="skel" style="width:${w}%"></div>` : '<div style="height:8px"></div>').join('')}</div><div class="fband" id="fband" hidden></div><div class="brstrip" id="brstrip" aria-hidden="true"></div><div class="brtip" id="brtip" hidden></div><div id="panel" class="panel" hidden></div></div>
     <div class="veil" id="veil"></div>
@@ -231,7 +232,7 @@ export async function openReader(id, cfiTarget) {
     if (z === 'solo') { if (x > w * .45) go(1); else if (x < w * .15) go(-1); else { if (prefs.focus) moverBanda(e.clientY); if (tts.on) saltarA(e); } return; }
     const izq = z === 'zurdo' ? 1 : -1;
     if (x < w * .22) go(izq); else if (x > w * .78) go(-izq);
-    else { if (prefs.focus) moverBanda(e.clientY); if (tts.on) saltarA(e); }
+    else { if (prefs.focus) moverBanda(e.clientY); if (tts.on) saltarA(e); else if (!prefs.focus) alternarBarras(); }
   });
   // Modo enfoque: una banda clara que se mueve donde tocas; el resto de la página se atenúa.
   const banda = $('#fband', root);
@@ -257,6 +258,16 @@ export async function openReader(id, cfiTarget) {
   const showPanel = html => { panel.innerHTML = html; panel.hidden = false; dock(); };
   const hidePanel = () => { panel.hidden = true; panel.innerHTML = ''; dock(); };
   const togglePanel = (name, html, after) => { if (!panel.hidden && panel.dataset.k === name) return hidePanel(); panel.dataset.k = name; showPanel(html); after && after(); };
+
+  $('#rMas', root).onclick = () => {
+    const viejo = $('.rmenu', root); if (viejo) return viejo.remove();
+    const m = document.createElement('div'); m.className = 'rmenu'; m.setAttribute('role', 'menu');
+    m.innerHTML = [['rToc', 'menu', 'Capítulos'], ['rSearch', 'search', 'Buscar en el libro'], ['rNotes', 'quote', 'Subrayados y notas'], ['rListen', 'phones', 'Escuchar en voz alta']].map(([id, i, n]) => `<button role="menuitem" data-a="${id}">${ic(i)}${n}</button>`).join('');
+    root.appendChild(m);
+    m.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; m.remove(); $('#' + a, root).click(); };
+    setTimeout(() => root.addEventListener('click', function fuera(e) { if (!e.target.closest('.rmenu,#rMas')) { m.remove(); root.removeEventListener('click', fuera); } }), 0);
+  };
+  const alternarBarras = () => { if (!panel.hidden) return hidePanel(); root.classList.toggle('limpio'); };
 
   $('#rToc', root).onclick = () => togglePanel('toc', `<h3>Capítulos</h3><div class="toc" id="tocl">Cargando…</div>`, async () => {
     const nav = await book.loaded.navigation, flat = [];
@@ -304,36 +315,44 @@ export async function openReader(id, cfiTarget) {
   };
   let mgT = 0;
   const seg = (name, items, cur) => `<div class="seg">${items.map(([k, n]) => `<button data-${name}="${k}" aria-selected="${cur === k}">${n}</button>`).join('')}</div>`;
-  $('#rOpt', root).onclick = () => togglePanel('opt', `<h3>Letra y voz</h3><div class="opts">
+  let pestana = 'texto';
+  $('#rOpt', root).onclick = () => togglePanel('opt', `<div class="phead"><h3>Letra y voz</h3><button class="iconbtn" id="pcerrar" aria-label="Cerrar">${ic('x')}</button></div>
+    <div class="ptabs" role="tablist">${[['texto', 'Texto'], ['comodidad', 'Comodidad'], ['voz', 'Voz y sonido']].map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${pestana === k}">${n}</button>`).join('')}</div>
+    <div class="opts" data-pane="texto" ${pestana === 'texto' ? '' : 'hidden'}>
+      <input type="range" id="fszr" data-n="Letra" data-ic="size" data-u=" %" min="70" max="220" step="10" value="${fsz}">
+      <input type="range" id="lh" data-n="Interlineado" data-ic="lh" data-div="10" min="12" max="24" value="${prefs.lh || 16}">
+      <input type="range" id="mg" data-n="Márgenes" data-ic="mar" data-u=" px" min="0" max="60" value="${prefs.mar ?? 8}">
     <div><div class="small" style="margin-bottom:6px">Fondo</div>${seg('th', [['paper', 'Papel'], ['sepia', 'Sepia'], ['night', 'Noche'], ['warm', 'Noche cálida']], root.dataset.theme)}
       <label class="chk"><input type="checkbox" id="autoN" ${prefs.autoNoche ? 'checked' : ''}> Noche cálida automática (22:00 a 6:00)</label></div>
     <label>Tipografía<select id="fsel">${Object.entries(FONTS).map(([k, [n]]) => `<option value="${k}" ${(prefs.font || 'kindle') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    <div><div class="small" style="margin-bottom:6px">Tamaño de letra</div><div class="row"><button class="btn ghost" id="fm" style="color:inherit">A −</button><button class="btn ghost" id="fp" style="color:inherit">A +</button><span class="small" id="fv" style="align-self:center">${fsz} %</span></div></div>
-    <label>Interlineado <span class="small" id="lhv">${((prefs.lh || 16) / 10).toString().replace('.', ',')}</span><input type="range" id="lh" min="12" max="24" value="${prefs.lh || 16}"></label>
-    <label>Márgenes <span class="small" id="mgv">${prefs.mar ?? 8} px</span><input type="range" id="mg" min="0" max="60" value="${prefs.mar ?? 8}"></label>
     <div class="row"><label class="chk"><input type="checkbox" id="impr" ${prefs.impreso !== false ? 'checked' : ''}> Estilo de libro impreso</label><label class="chk"><input type="checkbox" id="just" ${prefs.just ? 'checked' : ''}> Justificado</label><label class="chk"><input type="checkbox" id="focus" ${prefs.focus ? 'checked' : ''}> Modo enfoque</label><label class="chk"><input type="checkbox" id="anim" ${prefs.anim !== false ? 'checked' : ''}> Animar páginas</label></div>
+    </div>
+    <div class="opts" data-pane="comodidad" ${pestana === 'comodidad' ? '' : 'hidden'}>
+      <input type="range" id="br" data-n="Brillo" data-ic="sun" data-u=" %" min="20" max="100" value="${Math.round((1 - (prefs.dim || 0) / .75 * .8) * 100)}">
     ${ayudas.html()}
-    <div class="small" style="margin-top:6px">Comodidad</div>
     <div class="row"><label class="chk"><input type="checkbox" id="bioc" ${prefs.bio ? 'checked' : ''}> Lectura asistida (resalta el inicio de cada palabra)</label><label class="chk"><input type="checkbox" id="cal" ${prefs.calido ? 'checked' : ''}> Brillo cálido de noche (22:00 a 6:00)</label>
       ${AN?.teclasVolumen ? `<label class="chk"><input type="checkbox" id="vol" ${prefs.vol !== false ? 'checked' : ''}> Pasar página con las teclas de volumen</label><label class="chk"><input type="checkbox" id="pan" ${prefs.pant !== false ? 'checked' : ''}> Mantener la pantalla encendida</label>` : ''}</div>
     <label class="chk"><input type="checkbox" id="ges" ${prefs.gestos !== false ? 'checked' : ''}> Gestos: doble toque marca la página y pellizcar cambia la letra</label>
     <label>Zonas de toque<select id="zon"><option value="norm" ${(prefs.zonas || 'norm') === 'norm' ? 'selected' : ''}>Estándar: borde izquierdo atrás, derecho adelante</option><option value="zurdo" ${prefs.zonas === 'zurdo' ? 'selected' : ''}>Zurdo: invertidas</option><option value="solo" ${prefs.zonas === 'solo' ? 'selected' : ''}>Solo derecha: casi toda la pantalla avanza</option></select></label>
-    <label>Brillo de la pantalla <span class="small" id="brv"></span><input type="range" id="br" min="0" max="75" value="${Math.round((prefs.dim || 0) * 100)}"></label>
+    ${window.AndroidApp?.noMolestar ? `<label class="chk"><input type="checkbox" id="dnd" ${prefs.dnd ? 'checked' : ''}> No molestar mientras leo</label>` : ''}
+    </div>
+    <div class="opts" data-pane="voz" ${pestana === 'voz' ? '' : 'hidden'}>
     <label>Voz para leer en voz alta<select id="vsel">${voices().map(v => `<option value="${esc(v.name)}" ${v.name === prefs.voice ? 'selected' : ''}>${esc(nativa ? v.name.replace(/-/g, ' ') : v.name)} (${esc(v.lang)})${v.net ? ' · alta calidad' : ''}</option>`).join('') || '<option value="">Voz predeterminada del dispositivo</option>'}</select></label>
     <div id="vneu"></div>
-    ${window.AndroidApp?.noMolestar ? `<label class="chk"><input type="checkbox" id="dnd" ${prefs.dnd ? 'checked' : ''}> No molestar mientras leo</label>` : ''}
+    <label>Velocidad<select id="rate">${RATES.map(r => `<option value="${r}" ${(prefs.rate || 1) === r ? 'selected' : ''}>${String(r).replace('.', ',')}x</option>`).join('')}</select></label>
     <label>Sonido ambiente<select id="amb">${SONIDOS.map(([k, n]) => `<option value="${k}" ${(prefs.amb || '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    <label>Volumen del sonido <input type="range" id="ambv" min="5" max="100" value="${Math.round((prefs.ambv ?? .35) * 100)}"></label>
-    <label>Velocidad<select id="rate">${RATES.map(r => `<option value="${r}" ${(prefs.rate || 1) === r ? 'selected' : ''}>${String(r).replace('.', ',')}x</option>`).join('')}</select></label></div>`, () => {
+      <input type="range" id="ambv" data-n="Volumen del sonido" data-ic="vol" data-u=" %" min="5" max="100" value="${Math.round((prefs.ambv ?? .35) * 100)}">
+    </div>`, () => {
+    $('#pcerrar', root).onclick = () => hidePanel();
+    $$('[data-tab]', root).forEach(t => t.onclick = () => { pestana = t.dataset.tab; $$('[data-tab]', root).forEach(x => x.setAttribute('aria-selected', x === t)); $$('[data-pane]', root).forEach(x => { x.hidden = x.dataset.pane !== pestana; }); $('#panel', root).scrollTop = 0; });
     $$('[data-th]', root).forEach(b2 => b2.onclick = () => { applyTheme(b2.dataset.th); $$('[data-th]', root).forEach(x => x.setAttribute('aria-selected', x === b2)); });
     $('#ayu', root)?.addEventListener('change', e => ayudas.poner(e.target.value));
     if ($('#raf', root)) $('#raf', root).onclick = () => { if (!ayudas.rafaga(prefs.ppm || 300, v => { setPref('ppm', v); prefs.ppm = v; })) toast('No hay texto para la ráfaga aquí'); else $('#rOpt', root).click(); };
     $('#autoN', root).onchange = e => { setPref('autoNoche', e.target.checked); prefs.autoNoche = e.target.checked; };
     $('#fsel', root).onchange = e => { setPref('font', e.target.value); reestilo(); };
-    $('#fm', root).onclick = () => { fsz = Math.max(70, fsz - 10); setPref('fsz', fsz); applySize(); $('#fv', root).textContent = fsz + ' %'; };
-    $('#fp', root).onclick = () => { fsz = Math.min(220, fsz + 10); setPref('fsz', fsz); applySize(); $('#fv', root).textContent = fsz + ' %'; };
-    $('#lh', root).oninput = e => { setPref('lh', +e.target.value); $('#lhv', root).textContent = (e.target.value / 10).toString().replace('.', ','); reestilo(); };
-    $('#mg', root).oninput = e => { setPref('mar', +e.target.value); $('#mgv', root).textContent = e.target.value + ' px'; clearTimeout(mgT); mgT = setTimeout(aplicarMargen, 120); };
+    $('#fszr', root).oninput = e => { fsz = +e.target.value; setPref('fsz', fsz); applySize(); };
+    $('#lh', root).oninput = e => { setPref('lh', +e.target.value); clearTimeout(mgT); mgT = setTimeout(reestilo, 120); };
+    $('#mg', root).oninput = e => { setPref('mar', +e.target.value); clearTimeout(mgT); mgT = setTimeout(aplicarMargen, 120); };
     $('#impr', root).onchange = e => { setPref('impreso', e.target.checked); reestilo(); };
     $('#bioc', root).onchange = async e => { setPref('bio', e.target.checked); prefs.bio = e.target.checked; toast('Se aplica al pasar de página'); try { const c = rendition.currentLocation()?.start?.cfi; if (c) await rendition.display(c); } catch { } };
     $('#cal', root).onchange = e => { setPref('calido', e.target.checked); pintaCalido(); };
@@ -344,8 +363,7 @@ export async function openReader(id, cfiTarget) {
     $('#just', root).onchange = e => { setPref('just', e.target.checked); reestilo(); };
     $('#focus', root).onchange = e => { setPref('focus', e.target.checked); aplicarEnfoque(); };
     $('#anim', root).onchange = e => setPref('anim', e.target.checked);
-    const brt = () => { $('#brv', root).textContent = Math.round((1 - (prefs.dim || 0) / .75 * .8) * 100) + ' %'; }; brt();
-    $('#br', root).oninput = e => { setPref('dim', e.target.value / 100); aplicarBrillo(); brt(); };
+    $('#br', root).oninput = e => { setPref('dim', Math.max(0, (100 - e.target.value) / 80 * .75)); aplicarBrillo(); };
     $('#vsel', root).onchange = e => setPref('voice', e.target.value);
     $('#dnd', root)?.addEventListener('change', e => {
       const ok = AN.noMolestar(e.target.checked);
