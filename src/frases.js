@@ -109,7 +109,7 @@ export function escanearPagina() {
   window.__ocrTexto = texto => {
     const libros = S.books.slice().sort((a, b) => (b.upd || 0) - (a.upd || 0)), sel = libros.filter(b => b.s === 'leyendo').concat(libros.filter(b => b.s !== 'leyendo'));
     const o = openSheet(`<h3>Texto de la página</h3><div class="sub">Corrige lo que haga falta y deja solo la frase que quieres guardar.</div>
-      <textarea id="ocrt" rows="8" style="width:100%;margin-top:10px;border-radius:12px;padding:10px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);font:15px/1.5 var(--f-read)">${esc(texto)}</textarea>
+      <textarea id="ocrt" rows="8" style="width:100%;margin-top:10px;border-radius:var(--r-m);padding:10px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);font:15px/1.5 var(--f-read)">${esc(texto)}</textarea>
       <label style="display:grid;gap:4px;margin-top:10px;font-size:13px">Libro<select id="ocrb">${sel.map(b => `<option value="${b.id}">${esc(b.t)}</option>`).join('')}</select></label>
       <div class="row" style="margin-top:14px"><button class="btn" id="ocrs">Guardar como frase</button><button class="btn ghost" id="ocrr">Otra foto</button></div>`);
     $('#ocrs', o).onclick = async () => {
@@ -127,7 +127,7 @@ export function escanearPagina() {
 export function editarNota(n, alGuardar) {
   if (!n) return;
   const o = openSheet(`<h3>Tu nota</h3><div class="sub" style="font-style:italic;margin-bottom:8px">«${esc(n.text.slice(0, 160))}${n.text.length > 160 ? '…' : ''}»</div>
-    <textarea id="ntx" rows="5" maxlength="800" placeholder="Lo que pensaste al leer esto" style="width:100%;border-radius:12px;padding:10px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);font:15px/1.5 var(--f-body)">${esc(n.comment || '')}</textarea>
+    <textarea id="ntx" rows="5" maxlength="800" placeholder="Lo que pensaste al leer esto" style="width:100%;border-radius:var(--r-m);padding:10px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);font:15px/1.5 var(--f-body)">${esc(n.comment || '')}</textarea>
     <label style="display:grid;gap:4px;margin-top:12px;font-size:13px">Etiquetas <span class="small">separadas por coma</span><input id="ntg" value="${esc(etiquetasDe(n).join(', '))}" placeholder="miedo, amistad, trabajo" autocomplete="off"></label>
     <div class="row" id="nts2" style="gap:6px;margin-top:8px">${sugeridas(n).map(t => `<button class="chip" data-sg="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="nts">Guardar nota</button>${n.comment ? '<button class="btn ghost" id="ntd">Quitar nota</button>' : ''}</div>`);
@@ -143,7 +143,7 @@ export function editarNota(n, alGuardar) {
 export function guardarTextoCompartido(texto) {
   const libros = S.books.slice().sort((a, b) => (b.upd || 0) - (a.upd || 0)), sel = libros.filter(b => b.s === 'leyendo').concat(libros.filter(b => b.s !== 'leyendo'));
   if (!sel.length) return toast('Primero agrega un libro para guardar la frase');
-  const o = openSheet(`<h3>Guardar como frase</h3><textarea id="cst" rows="6" style="width:100%;margin-top:10px;border-radius:12px;padding:10px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);font:15px/1.5 var(--f-read)">${esc(texto)}</textarea>
+  const o = openSheet(`<h3>Guardar como frase</h3><textarea id="cst" rows="6" style="width:100%;margin-top:10px;border-radius:var(--r-m);padding:10px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);font:15px/1.5 var(--f-read)">${esc(texto)}</textarea>
     <label style="display:grid;gap:4px;margin-top:10px;font-size:13px">Libro<select id="csb">${sel.map(b => `<option value="${b.id}">${esc(b.t)}</option>`).join('')}</select></label>
     <div class="row" style="margin-top:14px"><button class="btn" id="css">Guardar frase</button></div>`);
   $('#css', o).onclick = async () => {

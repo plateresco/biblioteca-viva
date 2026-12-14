@@ -101,7 +101,7 @@ export function abrirTraductor(texto = '', libro = null) {
   const de0 = LS('bv-trad-de') || (libro?.idioma && IDIOMAS.some(i => i[0] === libro.idioma) ? libro.idioma : 'en');
   const o = openSheet(`<h3>Traducir al español</h3><div class="sub">${A?.traducir ? 'Se baja el idioma una vez (unos 30 MB) y después traduce sin conexión.' : 'En el navegador se usa un servicio gratuito y necesita internet.'}</div>
     <label style="display:grid;gap:4px;margin-top:10px;font-size:13px">Idioma del texto<select id="trd">${IDIOMAS.map(([k, n]) => `<option value="${k}" ${k === de0 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    <textarea id="trt" rows="4" placeholder="Pega o escribe el texto" style="width:100%;margin-top:10px;border-radius:12px;padding:10px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);font:15px/1.5 var(--f-read)">${esc(texto)}</textarea>
+    <textarea id="trt" rows="4" placeholder="Pega o escribe el texto" style="width:100%;margin-top:10px;border-radius:var(--r-m);padding:10px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);font:15px/1.5 var(--f-read)">${esc(texto)}</textarea>
     <div class="row" style="margin-top:10px"><button class="btn" id="trg">Traducir</button></div>
     <div id="tro" style="margin-top:12px"></div><div id="trw" class="gdef" style="margin-top:10px;display:none"></div>`);
   const out = $('#tro', o), pal = $('#trw', o);
@@ -268,7 +268,7 @@ export async function importarQr(texto) {
 export function escanearQr() {
   if (A?.escanearQr) { window.__qrEscaneado = importarQr; A.escanearQr(); return; }
   if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) return toast('Tu navegador no puede leer códigos QR.');
-  const o = openSheet('<h3>Escanear código QR</h3><video id="qrv" playsinline muted style="width:100%;border-radius:14px;background:#000;margin-top:10px"></video><div class="row" style="margin-top:10px"><button class="btn ghost" data-x>Cancelar</button></div>');
+  const o = openSheet('<h3>Escanear código QR</h3><video id="qrv" playsinline muted style="width:100%;border-radius:var(--r-m);background:#000;margin-top:10px"></video><div class="row" style="margin-top:10px"><button class="btn ghost" data-x>Cancelar</button></div>');
   import('./isbn.js').then(async m => {
     try { await m.startScan($('#qrv', o), t => { closeSheet(); importarQr(t); }, () => document.body.contains(o), ['qr_code']); } catch { toast('No pude abrir la cámara.'); }
   });
@@ -389,7 +389,7 @@ export const PAGES5 = {
     if (!fr.length) { b.innerHTML = bloque('Frases como fondo', 'Necesitas al menos una frase guardada (de 20 a 420 letras).'); return; }
     let estilo = c.estilo || 'noche', n = fr[Math.floor(Math.random() * fr.length)], url = '';
     b.innerHTML = bloque('Frases como fondo', 'Se dibuja en el teléfono con una de tus frases.', `<div class="row" id="fes" style="gap:6px;margin:12px 0">${ESTILOS.map(([k, t]) => `<button class="chip" data-e="${k}" aria-pressed="${k === estilo}">${t}</button>`).join('')}</div>
-      <img id="fim" alt="Vista previa del fondo" style="display:block;width:min(100%,200px);margin:0 auto;border-radius:18px;box-shadow:0 12px 30px -12px rgba(0,0,0,.6)">
+      <img id="fim" alt="Vista previa del fondo" style="display:block;width:min(100%,200px);margin:0 auto;border-radius:var(--r-l);box-shadow:0 12px 30px -12px rgba(0,0,0,.6)">
       <div class="row" style="margin-top:14px;justify-content:center"><button class="btn ghost" id="fot">Otra frase</button><button class="btn ghost" id="fsh">Compartir</button></div>
       ${A?.ponerFondo ? `<label style="display:grid;gap:4px;margin-top:14px;font-size:13px">Dónde ponerlo<select id="fdo">${[['ambos', 'Inicio y bloqueo'], ['inicio', 'Pantalla de inicio'], ['bloqueo', 'Pantalla de bloqueo']].map(([k, t]) => `<option value="${k}" ${(c.donde || 'ambos') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <div class="row" style="margin-top:12px"><button class="btn" id="fpo">Poner como fondo</button></div>
@@ -411,7 +411,7 @@ export const PAGES5 = {
   qr(b) {
     let modo = 'lista', cv = null;
     b.innerHTML = bloque('Compartir con código QR', 'Se dibuja en el teléfono, sin cuentas ni servidores. Quien lo escanea con esta app recibe el contenido.', `<div class="row" id="qm" style="gap:6px;margin:12px 0">${[['lista', 'Lista de deseos'], ['club', 'Plan de club'], ['app', 'La app']].map(([k, t]) => `<button class="chip" data-m="${k}" aria-pressed="${k === 'lista'}">${t}</button>`).join('')}</div>
-      <div id="qx"></div><div style="background:#fff;border-radius:14px;padding:6px;width:min(100%,260px);margin:14px auto"><div id="qc" style="display:block;line-height:0"></div></div><div class="small" id="qn" style="text-align:center"></div>
+      <div id="qx"></div><div style="background:#fff;border-radius:var(--r-m);padding:6px;width:min(100%,260px);margin:14px auto"><div id="qc" style="display:block;line-height:0"></div></div><div class="small" id="qn" style="text-align:center"></div>
       <div class="row" style="margin-top:14px;justify-content:center"><button class="btn" id="qsh">Compartir imagen</button><button class="btn ghost" id="qsc">Escanear uno</button></div>`);
     const pinta = () => {
       let texto = '', nota = '', extra = '';
@@ -488,7 +488,7 @@ function navegarOpds(cat) {
 function revisarLomos(texto) {
   const lineas = [...new Set(String(texto).split(/\n+/).map(s => s.trim()).filter(s => s.length >= 4 && s.length <= 70 && (s.match(/\p{L}/gu) || []).length >= 4))].slice(0, 40);
   const o = openSheet(`<h3>Títulos leídos</h3><div class="sub">Corrige o borra líneas: una por libro. Se buscan en Open Library.</div>
-    <textarea id="lst" rows="8" style="width:100%;margin-top:10px;border-radius:12px;padding:10px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);font:15px/1.5 var(--f-body)">${esc(lineas.join('\n'))}</textarea>
+    <textarea id="lst" rows="8" style="width:100%;margin-top:10px;border-radius:var(--r-m);padding:10px;background:var(--surface2);color:var(--ink);border:1px solid var(--line);font:15px/1.5 var(--f-body)">${esc(lineas.join('\n'))}</textarea>
     <div class="row" style="margin-top:12px"><button class="btn" id="lbs">Buscar</button><button class="btn ghost" id="lot">Otra foto</button></div><div id="lre" style="margin-top:12px"></div>`);
   $('#lot', o).onclick = () => { closeSheet(); setTimeout(() => A.escanearPagina(), 150); };
   $('#lbs', o).onclick = async () => {
