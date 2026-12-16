@@ -1,3 +1,4 @@
+import { cierreLibro } from './tanda13.js';
 import ePub from 'epubjs';
 import lit4 from '@fontsource/literata/files/literata-latin-400-normal.woff2?url';
 import lit4i from '@fontsource/literata/files/literata-latin-400-italic.woff2?url';
@@ -134,7 +135,7 @@ export async function openReader(id, cfiTarget) {
     const d = loc.start.displayed, falta = d ? Math.max(0, d.total - d.page) : 0;
     $('#rPage', root).textContent = d ? `Capítulo: página ${d.page} de ${d.total}${falta ? ` · unos ${Math.max(1, Math.ceil(falta * 1.1))} min para terminar el capítulo` : ' · última página del capítulo'}` : '';
     if (hasLocs) $('#rSlide', root).value = Math.round(pr * 1000);
-    if (hasLocs && pr >= 0.985 && !finishedAsked) { finishedAsked = true; await setStatus(b, 'leido'); toast('¡Terminaste el libro! Quedó en “Leídos”.'); }
+    if (hasLocs && pr >= 0.985 && !finishedAsked) { finishedAsked = true; await setStatus(b, 'leido'); cierreLibro(b); }
     persist();
   }
   rendition.on('relocated', onProgress);

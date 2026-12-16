@@ -1,3 +1,4 @@
+import { resaltaOpcion } from './tanda13.js';
 import { pl } from './plural.js';
 import { S, ST, byId, saveBook, saveMeta, newId, addBook, today, fd, coverUrl } from './state.js';
 import { P, setPref, THEMES, ACENTOS, MADERAS, LOMOS, FUENTES } from './prefs.js';
@@ -112,7 +113,7 @@ export function drawMore(ctx) {
       if (sueltos.length) h += `<div class="grp5">Otros</div><div class="mlist">${sueltos.map(fila).join('')}</div>`;
       $('#mgl', v).innerHTML = h || '<div class="sub" style="text-align:center;padding:24px 0">No encontré esa página.</div>';
       $$('.grpb', v).forEach(b => b.onclick = () => { if (q) return; try { localStorage.setItem('bv-grupo', grupoAbierto() === b.dataset.g ? '' : b.dataset.g); } catch { } pinta(); });
-      $$('.ml', v).forEach(b => b.onclick = () => { if (b.dataset.k === 'cifras') return ctx.go('stats'); sub = b.dataset.k; drawMore(ctx); v.scrollTop = 0; });
+      $$('.ml', v).forEach(b => b.onclick = () => { if (b.dataset.k === 'cifras') return ctx.go('stats'); const qq = q; sub = b.dataset.k; drawMore(ctx); v.scrollTop = 0; if (qq) setTimeout(() => resaltaOpcion(v, qq), 450); });
       $$('.mstar', v).forEach(b => b.onclick = () => { const f = favoritos(), k = b.dataset.s, i = f.indexOf(k); if (i >= 0) f.splice(i, 1); else f.unshift(k); try { localStorage.setItem('bv-fav', JSON.stringify(f.slice(0, 5))); } catch { } pinta(); });
     };
     v.innerHTML = `<div class="apphead"><div><h2>Más</h2><div class="sub">Colecciones, ajustes y herramientas</div></div></div><div class="pad"><label class="msearch">${ic('search')}<input id="mq" type="search" placeholder="Buscar una página…" aria-label="Buscar una página de Más" autocomplete="off"></label><div id="mgl"></div></div>`;

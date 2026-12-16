@@ -7,7 +7,7 @@ import { haptic } from './native.js';
 import * as db from './db.js';
 
 /* ---------- Deshacer: foto de lo que puede cambiar en un libro ---------- */
-const CAMPOS = ['s', 'st', 'en', 'r', 'progress', 'cfi', 'cols', 'rtags', 'piso', 'rating', 'serie', 'tomo'];
+const CAMPOS = ['s', 'st', 'en', 'r', 'progress', 'cfi', 'cols', 'rtags', 'piso', 'rating', 'serie', 'tomo', 't', 'a', 'p'];
 export const copia = b => { const c = {}; for (const k of CAMPOS) if (b[k] !== undefined) c[k] = Array.isArray(b[k]) ? [...b[k]] : b[k]; return c; };
 export async function restaurar(b, antes) {
   for (const k of CAMPOS) { if (antes[k] === undefined) delete b[k]; else b[k] = Array.isArray(antes[k]) ? [...antes[k]] : antes[k]; }

@@ -1,3 +1,4 @@
+import { iniciarTirar } from './tanda13.js';
 import { anotarPaginas } from './tanda12.js';
 import { forma } from './formas.js';
 import { pl } from './plural.js';
@@ -96,7 +97,7 @@ export function drawHoy(ctx) {
   $$('.stp', v).forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === 'add') ctx.add(); else if (a === 'isbn') ctx.add('isbn'); else import('./more.js').then(m => { m.openMore('importar'); ctx.go('more'); }); });
   $('#fo', v)?.addEventListener('click', abrirFoco);
   pintarSig(v, ctx, sugs);
-  ordenarHoy(v);
+  ordenarHoy(v); iniciarTirar(v);
   plegarHoy(v);
   const alSesion = () => setTimeout(() => $('.sessc', $('#v-hoy'))?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }), 80);
   $('#goCur', v)?.addEventListener('click', () => {

@@ -1,3 +1,4 @@
+import { lastReadOf } from './metrics.js';
 // Formas de ordenar la estantería (por color, por serie, por autor) y detección de series.
 import { S } from './state.js';
 
@@ -31,6 +32,11 @@ export function serieDe(b, mapa) { return (mapa || series()).get(b.id) || null; 
 export function ordenar(lista, modo) {
   const l = lista.slice();
   if (!modo || modo === 'orden') return l;
+  if (modo === 'add') return l.sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || '') || (b.id - a.id));
+  if (modo === 't') return l.sort((a, b) => bajo(a.t).localeCompare(bajo(b.t), 'es'));
+  if (modo === 'p') return l.sort((a, b) => (b.p || 0) - (a.p || 0));
+  if (modo === 'r') return l.sort((a, b) => (b.rating || 0) - (a.rating || 0) || bajo(a.t).localeCompare(bajo(b.t), 'es'));
+  if (modo === 'lec') { const u = b => lastReadOf(b.id) || ''; return l.sort((a, b) => u(b).localeCompare(u(a)) || bajo(a.t).localeCompare(bajo(b.t), 'es')); }
   if (modo === 'color') return l.sort((a, b) => claveColor(a) - claveColor(b));
   if (modo === 'autor') return l.sort((a, b) => bajo(a.a).localeCompare(bajo(b.a), 'es') || bajo(a.t).localeCompare(bajo(b.t), 'es'));
   if (modo === 'serie') {

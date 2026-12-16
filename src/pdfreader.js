@@ -1,3 +1,4 @@
+import { cierreLibro } from './tanda13.js';
 // Lector de PDF: una o dos páginas, recorte de márgenes, modo noche, subrayados que se guardan como frases y capítulos del índice.
 import { S, byId, getFile, setStatus, persistBook, addPages, addTime, saveNote, emit } from './state.js';
 import { $, $$, esc, ic, toast } from './ui.js';
@@ -78,7 +79,7 @@ export async function openPdf(id) {
     const pr = pag / n, leidas = Math.round(pr * b.p), d = leidas - (b.r || 0);
     if (d > 0 && d <= 30) await addPages(b.id, d); if (d > 0) b.r = leidas;
     b.progress = pr; b.pg = pag; clearTimeout(guarda); guarda = setTimeout(() => persistBook(b), 600);
-    if (pr >= .985 && !finished) { finished = true; await setStatus(b, 'leido'); toast('¡Terminaste el libro! Quedó en «Leídos».'); }
+    if (pr >= .985 && !finished) { finished = true; await setStatus(b, 'leido'); cierreLibro(b); }
   }
   const ir = num => { pag = Math.min(n, Math.max(1, num)); dibuja(); avanza(); };
   const paso = () => (prefs.dos && $('#pArea', root).clientWidth >= 820 ? 2 : 1);

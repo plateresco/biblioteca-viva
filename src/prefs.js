@@ -3,6 +3,7 @@ const KEY = 'bv-prefs';
 const DEF = { theme: 'auto', view: 'shelf', goalDay: 20, goalYear: 12, reminder: { on: false, time: '21:30' }, textScale: 100, accent: null, wood: null, spine: 'cuero', titleFont: 'young', dens: 'comoda', lampara: 'auto', hoyOrder: [], hoyHide: [], colorLibro: true, metaSemana: 5, avisos: { prestamos: true, meta: true, plan: true, desde: '22:00', hasta: '08:00' }, rectas: false, calma: false };
 let stored = {};
 try { stored = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { }
+if (!['comoda', 'compacta'].includes(stored.dens)) delete stored.dens;   // antes la lista usó este mismo nombre con otros valores
 export const P = { ...DEF, ...stored, reminder: { ...DEF.reminder, ...(stored.reminder || {}) } };
 
 export const THEMES = [

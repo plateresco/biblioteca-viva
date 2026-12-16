@@ -1,3 +1,4 @@
+import { cierreLibro } from './tanda13.js';
 // Lector de cómics (CBZ): página a página o a doble página, de izquierda a derecha o estilo manga, con zoom.
 import { byId, getFile, setStatus, persistBook, addPages, addTime, emit } from './state.js';
 import { $, esc, ic, toast } from './ui.js';
@@ -61,7 +62,7 @@ export async function openComic(id, pag0) {
   async function avanza() {
     const pr = pag / n, leidas = Math.round(pr * b.p), d = leidas - (b.r || 0);
     if (d > 0 && d <= 30) await addPages(b.id, d); if (d > 0) b.r = leidas; b.progress = pr; b.pg = pag; clearTimeout(guarda); guarda = setTimeout(() => persistBook(b), 600);
-    if (pr >= .985 && !fin) { fin = true; await setStatus(b, 'leido'); toast('¡Terminaste el cómic!'); }
+    if (pr >= .985 && !fin) { fin = true; await setStatus(b, 'leido'); cierreLibro(b); }
   }
   const ir = x => { pag = Math.min(n, Math.max(1, x)); dibuja(); avanza(); };
   const sigR = () => { if (vOn() && vi < paneles.length - 1) { vi++; zoomV(); return; } if (vOn()) return ir(pag + paso()); (prefs.manga ? ant() : sig()); };

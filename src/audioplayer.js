@@ -1,3 +1,4 @@
+import { cierreLibro } from './tanda13.js';
 // Reproductor de audiolibros: capítulos, velocidad, temporizador para dormir, marcadores, y sigue sonando con la pantalla apagada en Android.
 import { byId, getFile, setStatus, persistBook, addTime, emit, coverUrl } from './state.js';
 import { $, $$, esc, ic, toast, openSheet, closeSheet } from './ui.js';
@@ -70,7 +71,7 @@ export async function openAudio(id) {
     if (sleepFin && capDe(pos()) !== finCap) { au.pause(); au.volume = 1; sleepFin = false; si = 0; $('#aSleep b', root).textContent = 'Apagado'; }
   };
   let finCap = 0, terminado = b.s === 'leido';
-  async function fin() { if (!terminado) { terminado = true; await setStatus(b, 'leido'); toast('¡Terminaste el audiolibro!'); } }
+  async function fin() { if (!terminado) { terminado = true; await setStatus(b, 'leido'); cierreLibro(b); } }
   let gT = 0; const guarda = () => { b.ap = { pi, t: Math.round(au.currentTime || 0) }; const pr = pos() / Math.max(1, total); b.progress = pr; b.r = Math.round(pr * b.p); persistBook(b); if (pr >= .985) fin(); };
   const gI = setInterval(() => { if (!au.paused) { guarda(); acc += 10; addTime(b.id, 10); } }, 10000);
   $('#aSc', root).oninput = e => irA(+e.target.value);

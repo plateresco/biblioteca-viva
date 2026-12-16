@@ -1,3 +1,4 @@
+import { activaEdicion } from './tanda13.js';
 import { copia, restaurar, duplicadoDe, avisarDuplicado, unirEn } from './tanda12.js';
 import { forma } from './formas.js';
 import { pl } from './plural.js';
@@ -35,9 +36,9 @@ export function openCover(id, { onClose, openReader } = {}) {
   const stars = n => [1, 2, 3, 4, 5].map(i => `<button type="button" class="${i <= n ? 'on' : ''}" data-s="${i}" aria-label="${i} ${i === 1 ? 'estrella' : 'estrellas'}">★</button>`).join('');
   const o = openSheet(`
     <div class="stagebook">${coverFace(b)}
-      <div style="min-width:0;padding-bottom:4px"><h3>${esc(b.t)}</h3><div class="sub">${esc(b.a)}</div>
+      <div style="min-width:0;padding-bottom:4px"><h3><span class="ed" data-f="t" title="Toca para corregir">${esc(b.t)}</span></h3><div class="sub"><span class="ed" data-f="a" title="Toca para corregir">${esc(b.a)}</span></div>
       <div style="margin-top:10px"><select id="est" aria-label="Estado">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === b.s ? 'selected' : ''}>${v.n}</option>`).join('')}</select></div></div></div>
-    <dl class="kv"><dt>Formato</dt><dd>${esc(b.f)}</dd><dt>Páginas</dt><dd>${b.r || 0} de ${b.p}${b.hasFile ? ' (estimadas)' : ''}</dd>
+    <dl class="kv"><dt>Formato</dt><dd>${esc(b.f)}</dd><dt>Páginas</dt><dd>${b.r || 0} de <span class="ed" data-f="p" title="Toca para corregir">${b.p}</span>${b.hasFile ? ' (estimadas)' : ''}</dd>
       ${b.st ? `<dt>Empezó</dt><dd>${fd(b.st)}</dd>` : ''}${b.en && b.s === 'leido' ? `<dt>Terminó</dt><dd>${fd(b.en)}</dd>` : ''}${b.en && b.s === 'abandonado' ? `<dt>Lo dejó</dt><dd>${fd(b.en)}</dd>` : ''}${b.loan ? `<dt>Prestado a</dt><dd>${esc(b.loan.to)}</dd>` : ''}</dl>
     <div class="pbar" style="margin:12px 0 16px"><i style="width:${pct}%"></i></div>
     ${canRead ? '' : `<div class="form" style="margin:0 0 14px"><label>¿Hasta qué página llegaste?<div class="row" style="flex-wrap:nowrap"><input id="pg" type="number" min="0" max="${b.p}" value="${b.r || 0}" inputmode="numeric"><button class="btn" id="savepg" style="flex:none">Guardar</button></div></label></div>`}
@@ -49,6 +50,7 @@ export function openCover(id, { onClose, openReader } = {}) {
       ${S.meta.cols.length ? `<div class="rchips" id="cch">${S.meta.cols.map(c => `<button type="button" data-c="${c.id}" aria-pressed="${(b.cols || []).includes(c.id)}">${esc(c.n)}</button>`).join('')}</div>` : '<div class="small">Crea colecciones en Más → Colecciones y préstamos.</div>'}
       <label class="inl2">Serie o saga<input id="ser" value="${esc(b.series || '')}" placeholder="Ej. Saga Dune" maxlength="40"></label>
       ${S.meta.mode === 'manual' && S.meta.pisos.length ? `<label class="inl2">Piso<select id="pis">${S.meta.pisos.map(p => `<option value="${p.id}" ${b.piso === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></label>` : ''}</div>`, { onClose });
+  activaEdicion(o, b);
   $('#op', o)?.addEventListener('click', () => { closeSheet(); openReader(b.id); });
   $('#ed', o).addEventListener('click', () => { closeSheet(); openEdit(b.id); });
   $('#est', o).addEventListener('change', async e => { const antes = copia(b); await setStatus(b, e.target.value); toastAccion('Estado actualizado', 'Deshacer', async () => { await restaurar(b, antes); const sl = $('#sheet #est'); if (sl) sl.value = b.s; }); });

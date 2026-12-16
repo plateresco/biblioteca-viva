@@ -46,7 +46,7 @@ const TABS = [['hoy', 'Hoy', 'home'], ['lib', 'Biblioteca', 'shelf'], ['fr', 'Fr
 const DRAW = { hoy: drawHoy, lib: drawLib, fr: c => import('./frases.js').then(x => x.drawFrases(c)), stats: c => import('./cifras.js').then(x => x.drawStats(c)), more: c => import('./more.js').then(x => x.drawMore(c)) };
 // Cada tipo de libro se abre con su lector: EPUB, PDF, cómic (CBZ) o audiolibro.
 const openReader = (id, ...a) => {
-  const b = byId(id);
+  const b = byId(id); if (b) { b.abierto = Date.now(); persistBook(b); }
   if (b?.f === 'PDF') return import('./pdfreader.js').then(m => m.openPdf(id, ...a));
   if (b?.f === 'Cómic') return import('./comicreader.js').then(m => m.openComic(id, ...a));
   if (b?.audio) return import('./audioplayer.js').then(m => m.openAudio(id));

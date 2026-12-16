@@ -1,5 +1,6 @@
 import { forma } from './formas.js';
-import { enSeleccion, alternarSel, entrarSeleccion, iniciarPulsacion, repintarSel } from './tanda12.js';
+import { enSeleccion, alternarSel, entrarSeleccion, iniciarPulsacion, repintarSel, buscarLibros } from './tanda12.js';
+import { filtroOk, hayFiltro, filtros, generos, formatos, guardarComoColeccion, resalta, filaRecientes, conDeshacerOrden, iniciarTirar } from './tanda13.js';
 import { pl } from './plural.js';
 import { setStatus } from './state.js';
 import { S, ST, cnt, byId, moveBook, moveToIndex, spineGeom, saveMeta, startManual, arrange, removePiso, reorderPisos, newId, pisoOf } from './state.js';
@@ -15,8 +16,9 @@ import { haptic } from './native.js';
 import { ordenar, series as seriesMapa } from './orden.js';
 import { visible } from './bloqueo.js';
 import { smart, cumple } from './smart.js';
-const lista = () => ordenar(S.books.filter(visible), P.sort);
-const ORDENES = [['orden', 'Mi orden'], ['color', 'Color'], ['serie', 'Serie'], ['autor', 'Autor']];
+const qMap = () => { const q = (S.ui.q || '').trim(); return q ? new Set(buscarLibros(q, S.books.filter(visible)).map(x => x.b.id)) : null; };
+const lista = () => { const m = qMap(); return ordenar(S.books.filter(b => visible(b) && (!m || m.has(b.id))), P.sort); };
+const ORDENES = [['orden', 'Mi orden'], ['add', 'Recién añadidos'], ['t', 'Título'], ['p', 'Páginas'], ['r', 'Mejor valorados'], ['lec', 'Últimas lecturas'], ['color', 'Color'], ['serie', 'Serie'], ['autor', 'Autor']];
 import { coverUrl } from './state.js';
 
 export const isWide = () => innerWidth >= 1000;
@@ -39,14 +41,14 @@ export const inCol = b => {
   return (b.cols || []).includes(c);
 };
 const stateOk = b => S.ui.filter === 'todos' || b.s === S.ui.filter;
-const dimmed = b => !stateOk(b) || !inCol(b);
-const hit = b => (S.ui.filter !== 'todos' || S.ui.col !== null) && !dimmed(b);
+const dimmed = b => !stateOk(b) || !inCol(b) || !filtroOk(b);
+const hit = b => (S.ui.filter !== 'todos' || S.ui.col !== null || hayFiltro()) && !dimmed(b);
 
 function spineHTML(b, extra = '') {
   const u = S.ui;
   return `<button class="spine ${spineStyleClass(b)} ${u.pick === b.id ? 'pick' : ''} ${u.sel === b.id ? 'sel' : ''} ${dimmed(b) ? 'dim' : ''} ${hit(b) ? 'hitb' : ''} ${u.lastOut === b.id ? 'lean' : ''} ${extra}" data-id="${b.id}" style="${spineStyle(b)}" aria-label="${esc(b.t)}, ${ST[b.s].n}">${spineInner(b)}</button>`;
 }
-const pisoBooks = (p, first) => ordenar(S.books.filter(b => visible(b) && (b.piso === p.id || (first && !S.meta.pisos.some(x => x.id === b.piso)))), P.sort);
+const pisoBooks = (p, first) => { const m = qMap(); return ordenar(S.books.filter(b => visible(b) && (!m || m.has(b.id)) && (b.piso === p.id || (first && !S.meta.pisos.some(x => x.id === b.piso)))), P.sort); };
 // Con orden por serie, cada saga lleva una pequeña separación y su nombre.
 function conSeries(bs, mk) {
   if (P.sort !== 'serie') return bs.map(b => mk(b)).join('');
@@ -67,6 +69,7 @@ export function drawLib(ctx) {
   const count = k => k === 'todos' ? S.books.length : cnt(k);
   const avail = Math.max(200, v.clientWidth - 24 - 20 - 4 - BOOKEND);
 
+  const armaCuerpo = () => {
   let body = '';
   if (!S.books.length) body = `<div class="welcome">${ilustVacia()}<h3>Tu estantería está vacía</h3>Agrega tu primer libro en EPUB, con el ISBN de un libro de papel o desde un archivo CSV.</div>`;
   else if (view === 'shelf' && !manual) {
@@ -80,18 +83,25 @@ export function drawLib(ctx) {
   } else if (view === 'grid') {
     body = `<div class="cgrid">${lista().map(b => { const cu = coverUrl(b); return `<button class="btile ${u.sel === b.id ? 'sel' : ''} ${dimmed(b) ? 'dim' : ''}" data-id="${b.id}"><span class="cv" style="--c1:${b.c1 || '#555'};--forma:${forma(b)};${cu ? `--art:url('${cu}')` : ''}">${cu ? '' : `<span>${esc(b.t)}</span>`}</span><b>${esc(b.t)}</b><small>${esc(b.a)}</small><i class="tp" style="--w:${Math.round((b.r || 0) / b.p * 100)}%;--sc:${ST[b.s].c}"></i></button>`; }).join('')}</div>`;
   } else {
-    body = `<div class="lrows">${lista().map(b => { const cu = coverUrl(b); return `<button class="lrow ${u.sel === b.id ? 'sel' : ''} ${dimmed(b) ? 'dim' : ''}" data-id="${b.id}"><span class="lc" style="--c1:${b.c1 || '#555'};--forma:${forma(b)};${cu ? `--art:url('${cu}')` : ''}"></span><span class="lt"><b>${esc(b.t)}</b><small>${esc(b.a)}</small></span><span class="spill" style="--c:${ST[b.s].c}"><i></i>${ST[b.s].n}</span><span class="lp">${b.p} págs.</span><span class="lb2"><i style="width:${Math.round((b.r || 0) / b.p * 100)}%"></i></span></button>`; }).join('')}</div>`;
+    body = `<div class="lrows">${lista().map(b => { const cu = coverUrl(b); return `<button class="lrow ${u.sel === b.id ? 'sel' : ''} ${dimmed(b) ? 'dim' : ''}" data-id="${b.id}"><span class="lc" style="--c1:${b.c1 || '#555'};--forma:${forma(b)};${cu ? `--art:url('${cu}')` : ''}"></span><span class="lt"><b>${resalta(b.t, u.q)}</b><small>${resalta(b.a, u.q)}</small></span><span class="spill" style="--c:${ST[b.s].c}"><i></i>${ST[b.s].n}</span><span class="lp">${b.p} págs.</span><span class="lb2"><i style="width:${Math.round((b.r || 0) / b.p * 100)}%"></i></span></button>`; }).join('')}</div>`;
   }
+  if (u.q && S.books.length && !lista().length) body = `<div class="welcome"><h3>Nada con «${esc(u.q)}»</h3>Prueba con menos letras o con el autor.</div>`;
+  else if (u.q) body = `<div class="small" style="padding:0 20px 8px">${pl(lista().length, 'libro', 'libros')}</div>` + body;
+  return body;
+  };
   const cols = [...S.meta.cols, ...smart().map(x => ({ id: 's:' + x.id, n: '✦ ' + x.n }))];
   v.innerHTML = `<div class="glow"></div>
   <div class="apphead"><div><h2>Mi biblioteca</h2><div class="sub">${pl(S.books.length, 'libro', 'libros')} · ${pl(cnt('leido'), 'leído', 'leídos')}</div></div>
     <div class="row" style="gap:8px"><button class="iconbtn" id="srch" aria-label="Buscar">${ic('search')}</button><button class="iconbtn" id="syn" aria-label="Sincronizar con Google Drive">${ic('cloud')}</button>
+    <button class="iconbtn" id="selv" aria-label="Seleccionar libros" ${S.books.length < 2 ? 'hidden' : ''}>${ic('check')}</button>
     <button class="iconbtn" id="reo" aria-pressed="${u.reorder}" aria-label="Reordenar libros" ${S.books.length < 2 ? 'hidden' : ''}>${ic('move')}</button></div></div>
   ${S.books.length ? `<div class="tb"><div class="fbar"><div class="chips" id="chips"><span class="ind" id="ind"></span>${FL.map(([k, n]) => `<button class="chip" data-f="${k}" aria-pressed="${f === k}">${n} <em>${count(k)}</em></button>`).join('')}</div></div>
     <button class="chip estbtn" id="est" aria-haspopup="dialog">${FL.find(x => x[0] === f)?.[1] || 'Todos'} <em>${count(f)}</em> ▾</button>
-    <button class="chip fbtn" id="flt" aria-label="Filtros y orden">${ic('list')} Filtros${(P.sort && P.sort !== 'orden') || u.col !== null || manual ? '<i class="fdot"></i>' : ''}</button><div class="vw" role="group" aria-label="Vista">${[['shelf', 'shelf', 'Estantería'], ['grid', 'grid', 'Portadas'], ['list', 'list', 'Lista']].map(([k, i, n]) => `<button data-v="${k}" aria-pressed="${view === k}" aria-label="${n}" title="${n}">${ic(i)}</button>`).join('')}</div></div>` : ''}
+    <button class="chip fbtn" id="flt" aria-label="Filtros y orden">${ic('list')} Filtros${(P.sort && P.sort !== 'orden') || u.col !== null || manual || hayFiltro() ? '<i class="fdot"></i>' : ''}</button><div class="vw" role="group" aria-label="Vista">${[['shelf', 'shelf', 'Estantería'], ['grid', 'grid', 'Portadas'], ['list', 'list', 'Lista']].map(([k, i, n]) => `<button data-v="${k}" aria-pressed="${view === k}" aria-label="${n}" title="${n}">${ic(i)}</button>`).join('')}</div></div>` : ''}
+  ${S.books.length > 4 ? `<label class="msearch lsearch">${ic('search')}<input id="lq" type="search" placeholder="Buscar en mis libros…" value="${esc(u.q || '')}" autocomplete="off" aria-label="Buscar en mi biblioteca"></label>` : ''}
+  <div id="lrec">${u.q ? '' : filaRecientes()}</div>
   ${u.reorder ? `<div class="hint" style="margin:4px 20px 8px">${u.pick ? 'Ahora toca el libro donde quieres dejarlo.' : 'Toca un libro para levantarlo, o mantenlo presionado para arrastrarlo.'}</div>` : ''}
-  ${body}
+  <div id="lbody">${armaCuerpo()}</div>
   ${view === 'shelf' ? `<div class="shelfrow"><div class="shelf" style="align-items:center;height:150px"><div class="slots"><button class="slot" id="addBtn">${ic('plus')}Agregar libros</button></div></div><div class="board"></div></div>` : `<div style="padding:8px 18px 20px"><button class="slot" id="addBtn" style="height:90px;width:100%">${ic('plus')}Agregar libros</button></div>`}
   <div class="legend">${Object.values(ST).map(s => `<span><i style="--sc:${s.c}"></i>${s.n}</span>`).join('')}</div>`;
 
@@ -119,10 +129,21 @@ export function drawLib(ctx) {
       <div class="lbl" style="margin-top:14px">Orden</div><div class="row" id="ordseg" style="gap:6px;margin-top:6px">${ORDENES.map(([k, n]) => `<button class="chip" data-o="${k}" aria-pressed="${(P.sort || 'orden') === k}">${n}</button>`).join('')}</div>
       ${view === 'shelf' ? `<div class="lbl" style="margin-top:14px">Pisos</div><div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-pm="auto" aria-pressed="${S.meta.mode !== 'manual'}">Automático</button><button class="chip" data-pm="manual" aria-pressed="${S.meta.mode === 'manual'}">Manual</button></div>` : ''}
       ${cols.length || S.books.some(b => b.loan) ? `<div class="lbl" style="margin-top:14px">Colección</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="chip" data-c="" aria-pressed="${u.col === null}">Todas</button>${cols.map(c => `<button class="chip" data-c="${c.id}" aria-pressed="${u.col === c.id}">${esc(c.n)}</button>`).join('')}${S.books.some(b => b.loan) ? `<button class="chip" data-c="_loan" aria-pressed="${u.col === '_loan'}">Prestados</button>` : ''}</div>` : ''}
-      ${view !== 'shelf' ? `<div class="lbl" style="margin-top:14px">Tamaño</div><div class="row" id="dnsel" style="gap:6px;margin-top:6px">${[['c', 'Compacta'], ['n', 'Cómoda'], ['g', 'Grande']].map(([k, n]) => `<button class="chip" data-dn="${k}" aria-pressed="${(P.dens || 'n') === k}">${n}</button>`).join('')}</div>` : ''}
+      <div class="lbl" style="margin-top:14px">Filtrar</div><div class="row" id="filsel" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="chip" data-fk="n" aria-pressed="${!!filtros().n}">★ 4 o más</button>${generos().map(g => `<button class="chip" data-fk="g" data-v="${esc(g)}" aria-pressed="${filtros().g === g}">${esc(g)}</button>`).join('')}${formatos().map(f2 => `<button class="chip" data-fk="f" data-v="${esc(f2)}" aria-pressed="${filtros().f === f2}">${esc(f2)}</button>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><button class="chip" id="fgc" ${hayFiltro() || f !== 'todos' ? '' : 'hidden'}>＋ Guardar como colección inteligente</button></div>
+      <div class="lbl" style="margin-top:14px">Libros recientes</div><div class="row" style="margin-top:6px"><button class="chip" id="recb" aria-pressed="${P.recientes !== false}">Mostrar «Abiertos hace poco» arriba</button></div>
+      ${view !== 'shelf' ? `<div class="lbl" style="margin-top:14px">Tamaño</div><div class="row" id="dnsel" style="gap:6px;margin-top:6px">${[['c', 'Compacta'], ['n', 'Cómoda'], ['g', 'Grande']].map(([k, n]) => `<button class="chip" data-dn="${k}" aria-pressed="${(P.tam || 'n') === k}">${n}</button>`).join('')}</div>` : ''}
       <div class="lbl" style="margin-top:14px">Selección</div><div class="row" style="margin-top:6px"><button class="chip" id="selb">Seleccionar varios libros</button></div>
       <div class="row" style="margin-top:18px"><button class="btn" data-x>Listo</button></div>`);
-    $$('[data-dn]', o).forEach(b => b.onclick = () => { setPref('dens', b.dataset.dn); closeSheet(); drawLib(ctx); });
+    $$('[data-dn]', o).forEach(b => b.onclick = () => { setPref('tam', b.dataset.dn); closeSheet(); drawLib(ctx); });
+    $$('[data-fk]', o).forEach(b => b.onclick = () => {
+      const k = b.dataset.fk, f0 = { ...filtros() }, on = b.getAttribute('aria-pressed') !== 'true';
+      if (k === 'n') f0.n = on; else f0[k] = on ? b.dataset.v : '';
+      setPref('fil', f0); $$('[data-fk]', o).forEach(x => { const kk = x.dataset.fk; x.setAttribute('aria-pressed', kk === 'n' ? !!f0.n : f0[kk] === x.dataset.v); });
+      applyDim(v); $('#fgc', o).hidden = !(hayFiltro() || u.filter !== 'todos'); $('#flt', v)?.classList.toggle('on', hayFiltro());
+    });
+    $('#fgc', o).onclick = () => guardarComoColeccion(u.filter);
+    $('#recb', o).onclick = e => { setPref('recientes', P.recientes === false); e.currentTarget.setAttribute('aria-pressed', P.recientes !== false); $('#lrec', v).innerHTML = u.q ? '' : filaRecientes(); enlazaRec(); };
     $('#selb', o).onclick = () => { closeSheet(); entrarSeleccion(null); toast('Toca los libros que quieras'); };
     $$('#vwsel [data-v]', o).forEach(b => b.onclick = () => { setPref('view', b.dataset.v); closeSheet(); drawLib(ctx); });
     $$('[data-o]', o).forEach(b => b.onclick = () => { setPref('sort', b.dataset.o); if (b.dataset.o !== 'orden' && u.reorder) { u.reorder = false; u.pick = null; toast('Para mover libros a mano, vuelve a «Mi orden»'); } closeSheet(); drawLib(ctx); });
@@ -144,7 +165,7 @@ export function drawLib(ctx) {
     if (enSeleccion()) { alternarSel(id); return; }
     if (u.reorder) {
       (async () => {
-        if (!u.pick) u.pick = id; else if (u.pick === id) u.pick = null; else { await moveBook(u.pick, id); u.pick = null; }
+        if (!u.pick) u.pick = id; else if (u.pick === id) u.pick = null; else { const de = u.pick; await conDeshacerOrden(() => moveBook(de, id)); u.pick = null; }
         drawLib(ctx);
       })(); return;
     }
@@ -152,9 +173,17 @@ export function drawLib(ctx) {
     else if (el.classList.contains('spine')) openScene(id, el, ctx);
     else viajar(el.querySelector('.cv, .lc'), () => openCover(id, { openReader: ctx.openReader }));
   };
-  $$('.spine, .btile, .lrow', v).forEach(e => { e.onclick = () => open(+e.dataset.id, e); e.ondblclick = () => { if (isWide() && e.classList.contains('spine')) openScene(+e.dataset.id, e, ctx); }; });
+  const enlaza = () => $$('.spine, .btile, .lrow', v).forEach(e => { e.onclick = () => open(+e.dataset.id, e); e.ondblclick = () => { if (isWide() && e.classList.contains('spine')) openScene(+e.dataset.id, e, ctx); }; });
+  const enlazaRec = () => $$('#lrec .rec', v).forEach(r => r.onclick = () => { const b = byId(+r.dataset.id); if (!b) return; b.hasFile ? ctx.openReader(b.id) : ctx.openSheet(b.id); });
+  enlaza(); enlazaRec();
+  $('#selv', v)?.addEventListener('click', () => { entrarSeleccion(null); toast('Toca los libros que quieras'); });
+  let qt;
+  $('#lq', v)?.addEventListener('input', e => {
+    clearTimeout(qt); const val = e.target.value;
+    qt = setTimeout(() => { u.q = val; $('#lbody', v).innerHTML = armaCuerpo(); $('#lrec', v).innerHTML = u.q.trim() ? '' : filaRecientes(); enlaza(); enlazaRec(); repintarSel(); }, 110);
+  });
   if (!v._drag) { v._drag = true; setupDrag(v, ctx); setupTip(v); setupSwipe(v); }
-  iniciarPulsacion(v); v.dataset.dens = P.dens || 'n'; repintarSel();
+  iniciarPulsacion(v); v.dataset.dens = P.tam || 'n'; repintarSel(); iniciarTirar(v);
   drawDetail(ctx);
 }
 
@@ -261,8 +290,8 @@ function setupDrag(v, ctx) {
         document.body.style.userSelect = ''; drag = null; setTimeout(() => { suppressClick = false; }, 350);
         if (S.meta.mode === 'manual' && P.view === 'shelf') {
           const id = +el.dataset.id, plan = $$('.piso', v).map(sec => ({ pisoId: sec.dataset.piso, ids: [...$('.shelf', sec).children].map(c => c === ph ? id : (c.classList.contains('spine') && c !== el ? +c.dataset.id : null)).filter(x => x !== null) }));
-          await arrange(plan);
-        } else await moveToIndex(+el.dataset.id, idx);
+          await conDeshacerOrden(() => arrange(plan));
+        } else await conDeshacerOrden(() => moveToIndex(+el.dataset.id, idx));
       };
       if (reduce) return fin();
       const cur = el.getBoundingClientRect();
