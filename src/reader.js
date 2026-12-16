@@ -39,6 +39,7 @@ export async function openReader(id, cfiTarget) {
   root.id = 'reader'; root.dataset.theme = prefs.theme || 'paper';
   acentoLibro(root, b);
   root.innerHTML = `
+    <div class="rmini top"><span id="rmCap"></span><span id="rmHora"></span></div><div class="rmini bot"><span id="rmPag"></span><span id="rmPct"></span></div>
     <div class="rbar">
       <button class="iconbtn" id="rBack" aria-label="Volver a la biblioteca">${ic('back')}</button>
       <div class="ti"><b>${esc(b.t)}</b><span id="rLoc">Abriendo…</span></div>
@@ -49,7 +50,7 @@ export async function openReader(id, cfiTarget) {
       <button class="iconbtn" id="rOpt" aria-label="Letra y voz">${ic('aa')}</button>
       <button class="iconbtn" id="rMas" aria-label="Más opciones" aria-haspopup="menu">${ic('more')}</button>
     </div>
-    <div class="vwrap"><div id="viewer"></div><div class="rskel" id="rskel" aria-hidden="true">${[90, 100, 96, 100, 70, 0, 100, 94, 100, 60].map(w => w ? `<div class="skel" style="width:${w}%"></div>` : '<div style="height:8px"></div>').join('')}</div><div class="fband" id="fband" hidden></div><div class="hilo" id="hilo"></div><div class="pct3" id="pct3"></div><div class="fnpop" id="fnpop"></div><div class="brstrip" id="brstrip" aria-hidden="true"></div><div class="brtip" id="brtip" hidden></div><div id="panel" class="panel" hidden></div></div>
+    <div class="vwrap"><div id="viewer"></div><div class="rskel" id="rskel" aria-hidden="true">${[90, 100, 96, 100, 70, 0, 100, 94, 100, 60].map(w => w ? `<div class="skel" style="width:${w}%"></div>` : '<div style="height:8px"></div>').join('')}</div><div class="fband" id="fband" hidden></div><div class="hilo" id="hilo"></div><div class="pct3" id="pct3"></div><div class="fnpop" id="fnpop"></div><div class="brstrip" id="brstrip" aria-hidden="true"></div><div class="brstrip der" id="rstrip" aria-hidden="true"></div><div class="brtip" id="brtip" hidden></div><div id="panel" class="panel" hidden></div></div>
     <div class="veil" id="veil"></div>
     <div class="listen" id="listen" hidden><div class="lrow1"><button class="iconbtn" id="lPrev" aria-label="Frase anterior">${ic('left')}</button><button class="play" id="lPlay" aria-label="Pausar">${ic('pause')}</button><button class="iconbtn" id="lNext" aria-label="Frase siguiente">${ic('right')}</button>
       <div style="flex:1;min-width:0"><b style="font-size:14px">Leyendo en voz alta</b><div class="small" id="lInfo">&nbsp;</div></div>
@@ -122,9 +123,9 @@ export async function openReader(id, cfiTarget) {
       }
     } catch { }
   });
-  const applyTheme = t => { root.dataset.theme = t; rendition.themes.select(t); setPref('theme', t); };
+  const applyTheme = t => { root.dataset.theme = t; rendition.themes.select(t); setPref('theme', t); if (prefs.barras === 'pag') setTimeout(() => import('./native.js').then(n => n.pintarBarras()), 80); };
   // Los márgenes se aplican al visor entero (así funcionan también con dos páginas) y se vuelve a paginar.
-  const aplicarMargen = (sinResize) => { const m = prefs.mar ?? 8; const v = $('#viewer', root); v.style.left = v.style.right = m + 'px'; if (!sinResize) try { rendition.resize(); } catch { } };
+  const aplicarMargen = (sinResize) => { const m = prefs.mar ?? 14; const v = $('#viewer', root); v.style.left = v.style.right = m + 'px'; if (!sinResize) try { rendition.resize(); } catch { } };
   const reestilo = () => { registrarTemas(); rendition.themes.select(root.dataset.theme); };
   // «Noche cálida» automática: de noche, el lector pasa solo al fondo cálido (si no elegiste otro a mano esta vez).
   const horaNoche = () => { const h = new Date().getHours(); return h >= 22 || h < 6; };
@@ -159,8 +160,16 @@ export async function openReader(id, cfiTarget) {
     else if (md === 2) el.textContent = hasLocs ? `Quedan unos ${fmtMin((1 - pr) * book.locations.length() * .85)} en el libro` : '';
     else el.textContent = d ? `Capítulo: página ${d.page} de ${d.total}${falta ? ` · unos ${Math.max(1, Math.ceil(falta * 1.1))} min para terminar el capítulo` : ' · última página del capítulo'}` : '';
   }
+  function pintaMini() {
+    const h = new Date(); $('#rmHora', root).textContent = `${h.getHours()}:${String(h.getMinutes()).padStart(2, '0')}`;
+    if (!info) { $('#rmCap', root).textContent = b.t; return; }
+    $('#rmCap', root).textContent = ([...capis].reverse().find(x => x.i <= info.idx) || {}).l || b.t;
+    $('#rmPag', root).textContent = info.hasLocs ? `Pág. ${Math.max(1, info.read)} de ${b.p}` : '';
+    $('#rmPct', root).textContent = info.hasLocs ? Math.round(info.pr * 100) + ' %' : '';
+  }
+  pintaMini();
   $('#rPage', root).onclick = () => { setPref('pie', ((prefs.pie || 0) + 1) % 4); pintaPie(); };
-  const pieT = setInterval(() => { if (prefs.pie === 3) pintaPie(); }, 20000);
+  const pieT = setInterval(() => { if (prefs.pie === 3) pintaPie(); pintaMini(); }, 20000);
   // Desplazamiento continuo: un hilo muy fino que aparece solo mientras mueves el dedo.
   let hiloT, ultPr = 0; const hilo = $('#hilo', root), pct3 = $('#pct3', root);
   function moverHilo(pr) { if (pr != null) ultPr = pr; const H = $('.vwrap', root).clientHeight || 600, hh = 36; hilo.style.height = hh + 'px'; hilo.style.transform = `translateY(${Math.round(ultPr * (H - hh))}px)`; pct3.textContent = Math.round(ultPr * 100) + ' %'; }
@@ -173,7 +182,7 @@ export async function openReader(id, cfiTarget) {
     if (hasLocs && delta > 0) { if (delta <= 30) await addPages(b.id, delta); b.r = read; b.progress = pr; }
     $('#rLoc', root).textContent = hasLocs ? `Página ~${Math.max(1, read)} de ~${b.p}  ·  ${Math.round(pr * 100)} %` : 'Calculando páginas…';
     const d = loc.start.displayed, falta = d ? Math.max(0, d.total - d.page) : 0;
-    info = { d, falta, pr, read, hasLocs }; pintaPie(); moverHilo(pr);
+    info = { d, falta, pr, read, hasLocs, idx: loc.start.index }; pintaPie(); pintaMini(); moverHilo(pr);
     if (hasLocs) $('#rSlide', root).value = Math.round(pr * 1000);
     if (hasLocs && pr >= 0.985 && !finishedAsked) { finishedAsked = true; await setStatus(b, 'leido'); cierreLibro(b); }
     persist();
@@ -199,9 +208,10 @@ export async function openReader(id, cfiTarget) {
   const pintaCalido = () => { const h = new Date().getHours(); calido.hidden = !(prefs.calido && (h >= 22 || h < 6)); };
   pintaCalido(); const calT = setInterval(pintaCalido, 300000);
   const usaVolumen = () => { try { if (AN?.teclasVolumen) { const on = prefs.vol !== false; AN.teclasVolumen(on); window.__volumen = on ? d => go(d === 'up' ? -1 : 1) : null; } } catch { } };
-  try { if (AN?.pantallaCompleta) { if (prefs.pcomp) AN.pantallaCompleta(true); if (prefs.orie && prefs.orie !== 'auto') AN.orientacion(prefs.orie); } } catch { }
+  const aplicaBarras = () => { try { const m = prefs.barras || 'off'; if (AN?.pantallaCompleta) AN.pantallaCompleta(m === 'off'); if (m === 'pag') setTimeout(() => import('./native.js').then(n => n.pintarBarras()), 80); } catch { } };
+  try { aplicaBarras(); if (AN?.orientacion && prefs.orie && prefs.orie !== 'auto') AN.orientacion(prefs.orie); } catch { }
   usaVolumen(); try { if (AN?.pantallaEncendida && prefs.pant !== false) AN.pantallaEncendida(true); } catch { }
-  if (prefs.mar != null) aplicarMargen(true);      // antes de mostrar la primera página solo se fija el ancho; no se re-pagina
+  aplicarMargen(true);      // antes de mostrar la primera página solo se fija el ancho; no se re-pagina
   if (prefs.amb) { sonar(prefs.amb, prefs.ambv ?? .35); root.addEventListener('pointerdown', () => { if (prefs.amb) sonar(prefs.amb, prefs.ambv ?? .35); }, { once: true }); }
   await rendition.display(cfiTarget || b.cfi || undefined);
   $('#rskel', root)?.remove();
@@ -233,7 +243,7 @@ export async function openReader(id, cfiTarget) {
   const animar = () => prefs.anim !== false && !matchMedia('(prefers-reduced-motion:reduce)').matches;
   const go = async dir => {
     if (cont) { stopTTS(); hideSave(); const c = rendition.manager?.container; if (c) c.scrollBy({ top: dir * Math.round(c.clientHeight * .9), behavior: 'smooth' }); return; }
-    if (ocupado) return; ocupado = true; stopTTS(); hideSave();
+    ocultaUI(); if (ocupado) return; ocupado = true; stopTTS(); hideSave();
     const v = $('#viewer', root), a = animar();
     try {
       if (a) await v.animate([{ opacity: 1, transform: 'translateX(0)' }, { opacity: .05, transform: `translateX(${-dir * 26}px)` }], { duration: 90, fill: 'forwards' }).finished;
@@ -271,14 +281,23 @@ export async function openReader(id, cfiTarget) {
   });
   rendition.on('touchstart', e => { tx = e.changedTouches[0].screenX; ty = e.changedTouches[0].screenY; });
   rendition.on('touchend', e => { if (cont) return; const dx = e.changedTouches[0].screenX - tx, dy = e.changedTouches[0].screenY - ty; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); });
-  rendition.on('click', e => { // toque en los costados = pasar de página; en el centro, mueve el enfoque o salta a esa frase
+  const ZDEF = { norm: { izq: 'ant', der: 'sig', arr: 'menu', aba: 'barra', cen: 'ambas' }, zurdo: { izq: 'sig', der: 'ant', arr: 'menu', aba: 'barra', cen: 'ambas' }, solo: { izq: 'nada', der: 'sig', arr: 'menu', aba: 'barra', cen: 'ambas' } };
+  const ZNOM = { izq: 'Borde izquierdo', der: 'Borde derecho', arr: 'Franja de arriba', aba: 'Franja de abajo', cen: 'Centro' };
+  const ZACC = { sig: 'Página siguiente', ant: 'Página anterior', menu: 'Mostrar la cabecera', barra: 'Mostrar la barra de avance', ambas: 'Mostrar u ocultar las dos', nada: 'No hace nada' };
+  const zmapa = () => prefs.zonas === 'perso' ? { ...ZDEF.norm, ...(prefs.zmap || {}) } : (ZDEF[prefs.zonas || 'norm'] || ZDEF.norm);
+  const zonaDe = (xf, yf) => { const solo = prefs.zonas === 'solo'; if (yf < .12) return 'arr'; if (yf > .88) return 'aba'; if (xf < (solo ? .15 : .22)) return 'izq'; if (xf > (solo ? .45 : .78)) return 'der'; return 'cen'; };
+  function accion(a) {
+    if (a === 'sig') go(1); else if (a === 'ant') go(-1); else if (a === 'menu') muestraUI(true, false); else if (a === 'barra') muestraUI(false, true); else if (a === 'ambas') alternarBarras();
+  }
+  rendition.on('click', e => { // cada parte de la pantalla hace una cosa (se elige en Letra y voz → Comodidad)
     fnCierra();
     const w = e.view?.innerWidth || 0; if (!w || (e.view.getSelection && String(e.view.getSelection()))) return;
-    const x = e.clientX % w, z = prefs.zonas || 'norm';
-    if (z === 'solo') { if (x > w * .45) go(1); else if (x < w * .15) go(-1); else { if (prefs.focus) moverBanda(e.clientY); if (tts.on) saltarA(e); } return; }
-    const izq = z === 'zurdo' ? 1 : -1;
-    if (x < w * .22) go(izq); else if (x > w * .78) go(-izq);
-    else { if (prefs.focus) moverBanda(e.clientY); if (tts.on) saltarA(e); else if (!prefs.focus) alternarBarras(); }
+    const wr = $('.vwrap', root).getBoundingClientRect(), vr = $('#viewer', root).getBoundingClientRect(), fx = (e.clientX % w) / w;
+    let yf = .5; try { const fe = e.view.frameElement.getBoundingClientRect(); yf = (fe.top + e.clientY - wr.top) / wr.height; } catch { }
+    const z = zonaDe(fx, yf), m = zmapa();
+    if (z === 'cen') { if (!panel.hidden) return hidePanel(); if (prefs.focus) moverBanda(e.clientY); if (tts.on) { saltarA(e); return; } if (!prefs.focus) accion(m.cen); else if (root.classList.contains('ui-t') || root.classList.contains('ui-b')) ocultaUI(); return; }
+    if (!panel.hidden) return hidePanel();
+    accion(m[z]);
   });
   // Modo enfoque: una banda clara que se mueve donde tocas; el resto de la página se atenúa.
   const banda = $('#fband', root);
@@ -286,22 +305,36 @@ export async function openReader(id, cfiTarget) {
   function aplicarEnfoque() { banda.hidden = !prefs.focus; if (prefs.focus && !banda.style.getPropertyValue('--y')) moverBanda($('.vwrap', root).clientHeight * .4); }
   aplicarEnfoque();
   if (cont) setTimeout(() => { try { rendition.manager.container.addEventListener('scroll', mostrarHilo, { passive: true }); } catch { } }, 400);
-  // Brillo con un gesto: arrastrar hacia arriba o abajo en el borde izquierdo (un toque ahí pasa a la página anterior).
+  // Arrastrar por un borde: brillo o tamaño de la letra (según lo elegido). Un toque en la tira hace lo que diga esa zona.
   const veil = $('#veil', root), tip = $('#brtip', root); let tipT;
   const aplicarBrillo = () => { veil.style.opacity = String(Math.min(.75, Math.max(0, prefs.dim || 0))); };
   aplicarBrillo();
-  const strip = $('#brstrip', root);
-  strip.addEventListener('pointerdown', e => {
-    const y0 = e.clientY, d0 = prefs.dim || 0, h = $('.vwrap', root).clientHeight || 600; let movio = false; strip.setPointerCapture(e.pointerId);
-    const mv = ev => { const dy = ev.clientY - y0; if (Math.abs(dy) > 8) movio = true; if (!movio) return; prefs.dim = Math.min(.75, Math.max(0, d0 + dy / h)); aplicarBrillo(); tip.hidden = false; tip.textContent = `Brillo ${Math.round((1 - (prefs.dim || 0) / .75 * .8) * 100)} %`; clearTimeout(tipT); };
-    const up = () => { strip.removeEventListener('pointermove', mv); strip.removeEventListener('pointerup', up); strip.removeEventListener('pointercancel', up); if (movio) { setPref('dim', prefs.dim || 0); tipT = setTimeout(() => { tip.hidden = true; }, 700); } else go(-1); };
-    strip.addEventListener('pointermove', mv); strip.addEventListener('pointerup', up); strip.addEventListener('pointercancel', up);
-  });
+  const tira = (el, lado) => {
+    el.addEventListener('pointerdown', e => {
+      const modo = lado === 'izq' ? (prefs.dragL || 'brillo') : (prefs.dragR || 'nada'), y0 = e.clientY, h = $('.vwrap', root).clientHeight || 600;
+      const d0 = modo === 'brillo' ? (prefs.dim || 0) : fsz; let movio = false; el.setPointerCapture(e.pointerId);
+      const mv = ev => {
+        const dy = ev.clientY - y0; if (Math.abs(dy) > 8) movio = true; if (!movio || modo === 'nada') return;
+        if (modo === 'brillo') { prefs.dim = Math.min(.75, Math.max(0, d0 + dy / h)); aplicarBrillo(); tip.textContent = `Brillo ${Math.round((1 - (prefs.dim || 0) / .75 * .8) * 100)} %`; }
+        else { const n = Math.max(70, Math.min(220, Math.round((d0 - dy / h * 140) / 10) * 10)); if (n !== fsz) { fsz = n; setPref('fsz', fsz); applySize(); } tip.textContent = `Letra al ${fsz} %`; }
+        tip.hidden = false; clearTimeout(tipT);
+      };
+      const up = () => {
+        el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+        if (movio && modo !== 'nada') { if (modo === 'brillo') { setPref('dim', prefs.dim || 0); } guardaP(); tipT = setTimeout(() => { tip.hidden = true; }, 700); }
+        else accion(zmapa()[lado]);
+      };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  };
+  const sL = $('#brstrip', root), sR = $('#rstrip', root); tira(sL, 'izq'); tira(sR, 'der');
+  const aplicaTiras = () => { sL.style.pointerEvents = (prefs.dragL || 'brillo') === 'nada' ? 'none' : ''; sR.style.pointerEvents = (prefs.dragR || 'nada') === 'nada' ? 'none' : ''; };
+  aplicaTiras();
   // Después de saltar lejos (barra o capítulos) aparece un botón para volver al punto exacto donde estabas.
   let origen = null, volverT;
   const aqui = () => ({ cfi: b.cfi, pag: Math.round(+$('#rSlide', root).value / 1000 * b.p) });
   const chipV = $('#rVolver', root);
-  const ofrecer = o => { origen = o; $('#rVo', root).textContent = Math.max(1, o.pag); chipV.hidden = false; requestAnimationFrame(() => chipV.classList.add('on')); clearTimeout(volverT); volverT = setTimeout(escondeV, 14000); };
+  const ofrecer = o => { origen = o; muestraUI(false, true); $('#rVo', root).textContent = Math.max(1, o.pag); chipV.hidden = false; requestAnimationFrame(() => chipV.classList.add('on')); clearTimeout(volverT); volverT = setTimeout(escondeV, 14000); };
   const escondeV = () => { chipV.classList.remove('on'); setTimeout(() => { if (!chipV.classList.contains('on')) chipV.hidden = true; }, 250); };
   const preparaV = () => { if (!chipV.classList.contains('on')) origen = aqui(); };
   $('#rSlide', root).addEventListener('pointerdown', preparaV); $('#rSlide', root).addEventListener('keydown', preparaV);
@@ -322,7 +355,7 @@ export async function openReader(id, cfiTarget) {
   /* ----- paneles ----- */
   const panel = $('#panel', root);
   const dock = () => { root.classList.toggle('pan', !panel.hidden); if (innerWidth >= 1000) setTimeout(() => { try { rendition.resize(); } catch { } }, 90); };
-  const showPanel = html => { panel.innerHTML = html; panel.hidden = false; dock(); };
+  const showPanel = html => { panel.innerHTML = html; panel.hidden = false; ocultaUI(); dock(); };
   const hidePanel = () => { panel.hidden = true; panel.innerHTML = ''; dock(); };
   const togglePanel = (name, html, after) => { if (!panel.hidden && panel.dataset.k === name) return hidePanel(); panel.dataset.k = name; showPanel(html); after && after(); };
 
@@ -334,7 +367,12 @@ export async function openReader(id, cfiTarget) {
     m.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; m.remove(); $('#' + a, root).click(); };
     setTimeout(() => root.addEventListener('click', function fuera(e) { if (!e.target.closest('.rmenu,#rMas')) { m.remove(); root.removeEventListener('click', fuera); } }), 0);
   };
-  const alternarBarras = () => { if (!panel.hidden) return hidePanel(); root.classList.toggle('limpio'); };
+  // La cabecera y la barra de avance salen por encima de la página solo cuando las llamas; se esconden solas.
+  let uiT;
+  const ocultaUI = () => { clearTimeout(uiT); root.classList.remove('ui-t', 'ui-b'); $('.rmenu', root)?.remove(); };
+  const muestraUI = (t, bb) => { root.classList.toggle('ui-t', !!t); root.classList.toggle('ui-b', !!bb); clearTimeout(uiT); if (t || bb) uiT = setTimeout(ocultaUI, 5500); };
+  root.addEventListener('pointerdown', e => { if (e.target.closest('.rbar,.rfoot,.rmenu')) muestraUI(root.classList.contains('ui-t'), root.classList.contains('ui-b')); }, true);
+  const alternarBarras = () => { if (!panel.hidden) return hidePanel(); if (root.classList.contains('ui-t') || root.classList.contains('ui-b')) ocultaUI(); else muestraUI(true, true); };
 
   $('#rToc', root).onclick = () => togglePanel('toc', `<h3>Capítulos</h3><div class="toc" id="tocl">Cargando…</div>`, async () => {
     const nav = await book.loaded.navigation, flat = [];
@@ -388,7 +426,7 @@ export async function openReader(id, cfiTarget) {
     <div class="opts" data-pane="texto" ${pestana === 'texto' ? '' : 'hidden'}>
       <input type="range" id="fszr" data-n="Letra" data-ic="size" data-u=" %" min="70" max="220" step="10" value="${fsz}">
       <input type="range" id="lh" data-n="Interlineado" data-ic="lh" data-div="10" min="12" max="24" value="${prefs.lh || 16}">
-      <input type="range" id="mg" data-n="Márgenes" data-ic="mar" data-u=" px" min="0" max="60" value="${prefs.mar ?? 8}">
+      <input type="range" id="mg" data-n="Márgenes" data-ic="mar" data-u=" px" min="0" max="40" value="${Math.min(40, prefs.mar ?? 14)}">
     <div><div class="small" style="margin-bottom:6px">Perfil de lectura</div>${seg('pf', [['dia', 'Día'], ['noche', 'Noche'], ['cama', 'Cama']], prefs.perfil)}
       <label class="chk"><input type="checkbox" id="perfA" ${prefs.perfAuto ? 'checked' : ''}> Pasar solo a «Noche» al anochecer (20:00) y a «Día» al amanecer</label></div>
     <div><div class="small" style="margin-bottom:6px">Fondo</div>${seg('th', [['paper', 'Papel'], ['sepia', 'Sepia'], ['night', 'Noche'], ['warm', 'Noche cálida']], root.dataset.theme)}
@@ -401,10 +439,14 @@ export async function openReader(id, cfiTarget) {
     ${ayudas.html()}
     <div class="row"><label class="chk"><input type="checkbox" id="bioc" ${prefs.bio ? 'checked' : ''}> Lectura asistida (resalta el inicio de cada palabra)</label><label class="chk"><input type="checkbox" id="cal" ${prefs.calido ? 'checked' : ''}> Brillo cálido de noche (22:00 a 6:00)</label>
       ${AN?.teclasVolumen ? `<label class="chk"><input type="checkbox" id="vol" ${prefs.vol !== false ? 'checked' : ''}> Pasar página con las teclas de volumen</label><label class="chk"><input type="checkbox" id="pan" ${prefs.pant !== false ? 'checked' : ''}> Mantener la pantalla encendida</label>` : ''}</div>
-    ${AN?.pantallaCompleta ? `<label class="chk"><input type="checkbox" id="pcomp" ${prefs.pcomp ? 'checked' : ''}> Pantalla completa (esconde las barras del teléfono)</label><label>Orientación<select id="orie"><option value="auto" ${(prefs.orie || 'auto') === 'auto' ? 'selected' : ''}>Automática</option><option value="v" ${prefs.orie === 'v' ? 'selected' : ''}>Vertical</option><option value="h" ${prefs.orie === 'h' ? 'selected' : ''}>Horizontal</option></select></label>` : ''}
+    ${AN?.pantallaCompleta ? `<label>Barras del teléfono<select id="barr"><option value="off" ${(prefs.barras || 'off') === 'off' ? 'selected' : ''}>Ocultas (se ven al deslizar desde el borde)</option><option value="pag" ${prefs.barras === 'pag' ? 'selected' : ''}>Del color de la página</option><option value="azul" ${prefs.barras === 'azul' ? 'selected' : ''}>Como antes</option></select></label><label>Orientación<select id="orie"><option value="auto" ${(prefs.orie || 'auto') === 'auto' ? 'selected' : ''}>Automática</option><option value="v" ${prefs.orie === 'v' ? 'selected' : ''}>Vertical</option><option value="h" ${prefs.orie === 'h' ? 'selected' : ''}>Horizontal</option></select></label>` : ''}
     <label class="chk"><input type="checkbox" id="resc" ${prefs.resumen !== false ? 'checked' : ''}> Resumen al salir (si leíste 2 minutos o más)</label>
     <label class="chk"><input type="checkbox" id="ges" ${prefs.gestos !== false ? 'checked' : ''}> Gestos: doble toque marca la página y pellizcar cambia la letra</label>
-    <label>Zonas de toque<select id="zon"><option value="norm" ${(prefs.zonas || 'norm') === 'norm' ? 'selected' : ''}>Estándar: borde izquierdo atrás, derecho adelante</option><option value="zurdo" ${prefs.zonas === 'zurdo' ? 'selected' : ''}>Zurdo: invertidas</option><option value="solo" ${prefs.zonas === 'solo' ? 'selected' : ''}>Solo derecha: casi toda la pantalla avanza</option></select></label>
+    <label>Zonas de toque<select id="zon"><option value="norm" ${(prefs.zonas || 'norm') === 'norm' ? 'selected' : ''}>Estándar</option><option value="zurdo" ${prefs.zonas === 'zurdo' ? 'selected' : ''}>Zurdo (bordes invertidos)</option><option value="solo" ${prefs.zonas === 'solo' ? 'selected' : ''}>Una mano (casi toda la pantalla avanza)</option><option value="perso" ${prefs.zonas === 'perso' ? 'selected' : ''}>Personalizadas</option></select></label>
+    <div id="zdet" class="zdet">${Object.keys(ZNOM).map(k => `<label>${ZNOM[k]}<select data-zs="${k}">${Object.entries(ZACC).map(([a, n]) => `<option value="${a}" ${zmapa()[k] === a ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}
+      <label>Arrastrar por el borde izquierdo<select id="dgl"><option value="brillo" ${(prefs.dragL || 'brillo') === 'brillo' ? 'selected' : ''}>Cambia el brillo</option><option value="letra" ${prefs.dragL === 'letra' ? 'selected' : ''}>Cambia el tamaño de la letra</option><option value="nada" ${prefs.dragL === 'nada' ? 'selected' : ''}>Nada</option></select></label>
+      <label>Arrastrar por el borde derecho<select id="dgr"><option value="nada" ${(prefs.dragR || 'nada') === 'nada' ? 'selected' : ''}>Nada</option><option value="letra" ${prefs.dragR === 'letra' ? 'selected' : ''}>Cambia el tamaño de la letra</option><option value="brillo" ${prefs.dragR === 'brillo' ? 'selected' : ''}>Cambia el brillo</option></select></label>
+      <button class="btn ghost" id="zver" type="button" style="color:inherit">Ver las zonas sobre la página</button></div>
     ${window.AndroidApp?.noMolestar ? `<label class="chk"><input type="checkbox" id="dnd" ${prefs.dnd ? 'checked' : ''}> No molestar mientras leo</label>` : ''}
     </div>
     <div class="opts" data-pane="voz" ${pestana === 'voz' ? '' : 'hidden'}>
@@ -425,7 +467,7 @@ export async function openReader(id, cfiTarget) {
     $('#perfA', root).onchange = e => { setPref('perfAuto', e.target.checked); setPref('perfAutoVez', ''); };
     $('#contc', root).onchange = e => { setPref('cont', e.target.checked); toast(e.target.checked ? 'Desplazamiento continuo activado' : 'Páginas activadas'); const c = b.cfi, id = b.id; close(); setTimeout(() => openReader(id, c), 250); };
     $('#resc', root).onchange = e => setPref('resumen', e.target.checked);
-    $('#pcomp', root)?.addEventListener('change', e => { setPref('pcomp', e.target.checked); try { AN.pantallaCompleta(e.target.checked); } catch { } });
+    $('#barr', root)?.addEventListener('change', e => { setPref('barras', e.target.value); aplicaBarras(); });
     $('#orie', root)?.addEventListener('change', e => { setPref('orie', e.target.value); try { AN.orientacion(e.target.value); } catch { } });
     $('#ayu', root)?.addEventListener('change', e => ayudas.poner(e.target.value));
     if ($('#raf', root)) $('#raf', root).onclick = () => { if (!ayudas.rafaga(prefs.ppm || 300, v => { setPref('ppm', v); prefs.ppm = v; })) toast('No hay texto para la ráfaga aquí'); else $('#rOpt', root).click(); };
@@ -439,7 +481,16 @@ export async function openReader(id, cfiTarget) {
     $('#cal', root).onchange = e => { setPref('calido', e.target.checked); pintaCalido(); };
     $('#vol', root)?.addEventListener('change', e => { setPref('vol', e.target.checked); usaVolumen(); });
     $('#pan', root)?.addEventListener('change', e => { setPref('pant', e.target.checked); try { AN.pantallaEncendida(e.target.checked); } catch { } });
-    $('#zon', root).onchange = e => { setPref('zonas', e.target.value); };
+    $('#zon', root).onchange = e => { setPref('zonas', e.target.value); prefs.zonas = e.target.value; $$('[data-zs]', root).forEach(x => { x.value = zmapa()[x.dataset.zs]; }); };
+    $$('[data-zs]', root).forEach(x => x.onchange = () => { const mp = { ...zmapa(), [x.dataset.zs]: x.value }; prefs.zmap = mp; setPref('zmap', mp); prefs.zonas = 'perso'; setPref('zonas', 'perso'); $('#zon', root).value = 'perso'; });
+    $('#dgl', root).onchange = e => { setPref('dragL', e.target.value); aplicaTiras(); };
+    $('#dgr', root).onchange = e => { setPref('dragR', e.target.value); aplicaTiras(); };
+    $('#zver', root).onclick = () => {
+      const solo = prefs.zonas === 'solo', L = solo ? 15 : 22, R = solo ? 45 : 78, m = zmapa(), g = { arr: [0, 0, 100, 12], aba: [0, 88, 100, 12], izq: [0, 12, L, 76], der: [R, 12, 100 - R, 76], cen: [L, 12, R - L, 76] };
+      hidePanel(); const zv = document.createElement('div'); zv.className = 'zv';
+      zv.innerHTML = Object.entries(g).map(([k, [x, y, w2, h2]]) => `<div style="left:${x}%;top:${y}%;width:${w2}%;height:${h2}%">${ZNOM[k]}<small>${ZACC[m[k]]}</small></div>`).join('');
+      $('.vwrap', root).appendChild(zv); zv.onclick = () => zv.remove(); setTimeout(() => zv.remove(), 5000);
+    };
     $('#ges', root).onchange = e => { setPref('gestos', e.target.checked); prefs.gestos = e.target.checked; };
     $('#just', root).onchange = e => { setPref('just', e.target.checked); reestilo(); };
     $('#focus', root).onchange = e => { setPref('focus', e.target.checked); aplicarEnfoque(); };
@@ -674,7 +725,7 @@ export async function openReader(id, cfiTarget) {
     document.removeEventListener('keyup', onKey);
     try { book.destroy(); } catch { }
     clearInterval(pieT); try { if (AN?.pantallaCompleta) { AN.pantallaCompleta(false); AN.orientacion('auto'); } } catch { }
-    root.remove(); dockear(false); cur = null; emit();
+    root.remove(); dockear(false); cur = null; emit(); setTimeout(() => import('./native.js').then(n => n.pintarBarras()), 80);
   }
   // Al salir tras leer un rato: una tarjeta corta con el tiempo, las páginas y la meta de hoy.
   const pag0 = b.r || 0; let resuT;
