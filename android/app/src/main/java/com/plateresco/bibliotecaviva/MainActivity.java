@@ -443,6 +443,29 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* Lector: esconde la barra de estado y los botones del sistema (se ven al deslizar desde el borde) */
+        @JavascriptInterface public void pantallaCompleta(final boolean on) {
+            runOnUiThread(() -> {
+                try {
+                    android.view.View dv = getWindow().getDecorView();
+                    int ocultar = android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+                    int f = dv.getSystemUiVisibility();
+                    if (on) f |= ocultar; else f &= ~ocultar;
+                    dv.setSystemUiVisibility(f);
+                    } catch (Throwable ignored) { }
+            });
+        }
+        /* Lector: "auto", "v" (vertical) o "h" (horizontal) */
+        @JavascriptInterface public void orientacion(final String modo) {
+            runOnUiThread(() -> {
+                try {
+                    int o = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+                    if ("v".equals(modo)) o = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+                    else if ("h".equals(modo)) o = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+                    setRequestedOrientation(o);
+                } catch (Throwable ignored) { }
+            });
+        }
         @JavascriptInterface public void teclasVolumen(boolean on) { volumenPagina = on; }
         @JavascriptInterface public void pantallaEncendida(final boolean on) {
             runOnUiThread(() -> { if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
