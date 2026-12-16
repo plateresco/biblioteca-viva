@@ -1,4 +1,5 @@
 import { forma } from './formas.js';
+import { enSeleccion, alternarSel, entrarSeleccion, iniciarPulsacion, repintarSel } from './tanda12.js';
 import { pl } from './plural.js';
 import { setStatus } from './state.js';
 import { S, ST, cnt, byId, moveBook, moveToIndex, spineGeom, saveMeta, startManual, arrange, removePiso, reorderPisos, newId, pisoOf } from './state.js';
@@ -118,7 +119,11 @@ export function drawLib(ctx) {
       <div class="lbl" style="margin-top:14px">Orden</div><div class="row" id="ordseg" style="gap:6px;margin-top:6px">${ORDENES.map(([k, n]) => `<button class="chip" data-o="${k}" aria-pressed="${(P.sort || 'orden') === k}">${n}</button>`).join('')}</div>
       ${view === 'shelf' ? `<div class="lbl" style="margin-top:14px">Pisos</div><div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-pm="auto" aria-pressed="${S.meta.mode !== 'manual'}">Automático</button><button class="chip" data-pm="manual" aria-pressed="${S.meta.mode === 'manual'}">Manual</button></div>` : ''}
       ${cols.length || S.books.some(b => b.loan) ? `<div class="lbl" style="margin-top:14px">Colección</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="chip" data-c="" aria-pressed="${u.col === null}">Todas</button>${cols.map(c => `<button class="chip" data-c="${c.id}" aria-pressed="${u.col === c.id}">${esc(c.n)}</button>`).join('')}${S.books.some(b => b.loan) ? `<button class="chip" data-c="_loan" aria-pressed="${u.col === '_loan'}">Prestados</button>` : ''}</div>` : ''}
+      ${view !== 'shelf' ? `<div class="lbl" style="margin-top:14px">Tamaño</div><div class="row" id="dnsel" style="gap:6px;margin-top:6px">${[['c', 'Compacta'], ['n', 'Cómoda'], ['g', 'Grande']].map(([k, n]) => `<button class="chip" data-dn="${k}" aria-pressed="${(P.dens || 'n') === k}">${n}</button>`).join('')}</div>` : ''}
+      <div class="lbl" style="margin-top:14px">Selección</div><div class="row" style="margin-top:6px"><button class="chip" id="selb">Seleccionar varios libros</button></div>
       <div class="row" style="margin-top:18px"><button class="btn" data-x>Listo</button></div>`);
+    $$('[data-dn]', o).forEach(b => b.onclick = () => { setPref('dens', b.dataset.dn); closeSheet(); drawLib(ctx); });
+    $('#selb', o).onclick = () => { closeSheet(); entrarSeleccion(null); toast('Toca los libros que quieras'); };
     $$('#vwsel [data-v]', o).forEach(b => b.onclick = () => { setPref('view', b.dataset.v); closeSheet(); drawLib(ctx); });
     $$('[data-o]', o).forEach(b => b.onclick = () => { setPref('sort', b.dataset.o); if (b.dataset.o !== 'orden' && u.reorder) { u.reorder = false; u.pick = null; toast('Para mover libros a mano, vuelve a «Mi orden»'); } closeSheet(); drawLib(ctx); });
     $$('[data-c]', o).forEach(c => c.onclick = () => { u.col = c.dataset.c === '' ? null : c.dataset.c; $$('[data-c]', o).forEach(x => x.setAttribute('aria-pressed', x === c)); applyDim(v); $('#flt', v)?.classList.toggle('on', u.col !== null); });
@@ -136,6 +141,7 @@ export function drawLib(ctx) {
   $$('[data-pe]', v).forEach(b => b.onclick = () => openPisoSheet(b.dataset.pe));
   const open = (id, el) => {
     if (suppressClick) return;
+    if (enSeleccion()) { alternarSel(id); return; }
     if (u.reorder) {
       (async () => {
         if (!u.pick) u.pick = id; else if (u.pick === id) u.pick = null; else { await moveBook(u.pick, id); u.pick = null; }
@@ -148,6 +154,7 @@ export function drawLib(ctx) {
   };
   $$('.spine, .btile, .lrow', v).forEach(e => { e.onclick = () => open(+e.dataset.id, e); e.ondblclick = () => { if (isWide() && e.classList.contains('spine')) openScene(+e.dataset.id, e, ctx); }; });
   if (!v._drag) { v._drag = true; setupDrag(v, ctx); setupTip(v); setupSwipe(v); }
+  iniciarPulsacion(v); v.dataset.dens = P.dens || 'n'; repintarSel();
   drawDetail(ctx);
 }
 
@@ -196,7 +203,7 @@ function setupDrag(v, ctx) {
   let drag = null;
   v.addEventListener('pointerdown', e => {
     const el = e.target.closest('.spine');
-    if (!el || drag || e.button > 0) return;
+    if (!el || drag || e.button > 0 || enSeleccion()) return;
     const sx = e.clientX, sy = e.clientY;
     const timer = setTimeout(() => { cleanup(); begin(el, sx, sy); }, reduce ? 0 : 230);
     const cleanup = () => { clearTimeout(timer); removeEventListener('pointerup', cleanup); removeEventListener('pointercancel', cleanup); removeEventListener('pointermove', mv); };
@@ -270,7 +277,7 @@ function setupDrag(v, ctx) {
 /* ---- Deslizar un libro de la lista o de las portadas: a la derecha = Leído, a la izquierda = Por leer (con Deshacer) ---- */
 function setupSwipe(v) {
   v.addEventListener('pointerdown', e => {
-    const el = e.target.closest('.lrow, .btile'); if (!el || e.pointerType === 'mouse' || e.button > 0) return;
+    const el = e.target.closest('.lrow, .btile'); if (!el || e.pointerType === 'mouse' || e.button > 0 || enSeleccion()) return;
     const sx = e.clientX, sy = e.clientY, w = el.getBoundingClientRect().width; let on = false, dx = 0;
     const mv = ev => {
       dx = ev.clientX - sx; const dy = ev.clientY - sy;

@@ -1,3 +1,4 @@
+import { copia, restaurar, duplicadoDe, avisarDuplicado, unirEn } from './tanda12.js';
 import { forma } from './formas.js';
 import { pl } from './plural.js';
 import { importarDocumento, tipoDe, importarAudio } from './documentos.js';
@@ -50,13 +51,13 @@ export function openCover(id, { onClose, openReader } = {}) {
       ${S.meta.mode === 'manual' && S.meta.pisos.length ? `<label class="inl2">Piso<select id="pis">${S.meta.pisos.map(p => `<option value="${p.id}" ${b.piso === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></label>` : ''}</div>`, { onClose });
   $('#op', o)?.addEventListener('click', () => { closeSheet(); openReader(b.id); });
   $('#ed', o).addEventListener('click', () => { closeSheet(); openEdit(b.id); });
-  $('#est', o).addEventListener('change', async e => { await setStatus(b, e.target.value); toast('Estado actualizado'); });
+  $('#est', o).addEventListener('change', async e => { const antes = copia(b); await setStatus(b, e.target.value); toastAccion('Estado actualizado', 'Deshacer', async () => { await restaurar(b, antes); const sl = $('#sheet #est'); if (sl) sl.value = b.s; }); });
   $('#stb', o).addEventListener('click', async e => { const s = e.target.closest('[data-s]'); if (!s) return; const n = +s.dataset.s; b.rating = b.rating === n ? 0 : n; $('#stb', o).innerHTML = stars(b.rating); await saveBook(b); });
   $('#rch', o).addEventListener('click', async e => { const t = e.target.closest('button'); if (!t) return; const on = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', on); const k = t.textContent; b.rtags = (b.rtags || []).filter(x => x !== k); if (on) b.rtags.push(k); await saveBook(b); });
   $('#rv', o).addEventListener('change', async e => { b.rev = e.target.value.trim(); await saveBook(b); });
   $('#cch', o)?.addEventListener('click', async e => { const t = e.target.closest('[data-c]'); if (!t) return; const on = t.getAttribute('aria-pressed') !== 'true'; t.setAttribute('aria-pressed', on); const id = t.dataset.c; b.cols = (b.cols || []).filter(x => x !== id); if (on) b.cols.push(id); await saveBook(b); });
   $('#ser', o).addEventListener('change', async e => { b.series = e.target.value.trim(); await saveBook(b); });
-  $('#pis', o)?.addEventListener('change', async e => { b.piso = e.target.value; await saveBook(b); toast('Cambiaste de piso'); });
+  $('#pis', o)?.addEventListener('change', async e => { const antes = copia(b); b.piso = e.target.value; await saveBook(b); toastAccion('Cambiaste de piso', 'Deshacer', async () => { await restaurar(b, antes); const sl = $('#pis'); if (sl) sl.value = b.piso || ''; }); });
   $('#savepg', o)?.addEventListener('click', async () => {
     const v = Math.min(b.p, Math.max(0, +$('#pg', o).value || 0));
     if (v > (b.r || 0)) await addPages(b.id, v - (b.r || 0));
@@ -138,6 +139,13 @@ export function openAdd(mode) {
         <label class="inl2" style="margin-top:8px">Páginas<input id="ipg" type="number" min="1" value="${d.pages || 250}" inputmode="numeric"></label>${d.pages ? '' : '<div class="small">Open Library no trae las páginas; ajústalas si lo sabes.</div>'}
         <button class="btn" id="isbnAdd" style="margin-top:10px">Agregar a «Por leer»</button></div></div>`;
       $('#isbnAdd', o).onclick = async () => {
+        const dup = duplicadoDe(d.title, d.author);
+        if (dup) {
+          const r = await avisarDuplicado(dup);
+          if (r === 'ir') { const { openReader } = await import('./reader.js'); openCover(dup.id, { openReader }); return; }
+          if (r === 'unir') { await unirEn(dup, { cover: d.cover, syn: d.syn, isbn: d.isbn, p: d.pages, ...col }); toast('Unido con el que ya tenías'); return; }
+          if (r !== 'igual') return;
+        }
         const nb = await addBook({ t: d.title, a: d.author, p: Math.max(1, +$('#ipg', o).value || 250), f: 'Papel', cover: d.cover, syn: d.syn, isbn: d.isbn, hasFile: false, ...col });
         res.innerHTML = `<div class="found">${miniFace(nb)}<div><b>${esc(nb.t)}</b><div class="small">Agregado a tu estantería</div></div></div>`; $('#isbn', o).value = ''; toast('Libro agregado');
       };
@@ -223,6 +231,13 @@ export function openEdit(id) {
       b.r = Math.min(b.r || 0, b.p);
       await saveBook(b);
     } else {
+      const dup = duplicadoDe(b.t, b.a);
+      if (dup) {
+        const r = await avisarDuplicado(dup);
+        if (r === 'ir') { const { openReader } = await import('./reader.js'); openCover(dup.id, { openReader }); return; }
+        if (r === 'unir') { await unirEn(dup, b); toast('Unido con el que ya tenías'); return; }
+        if (r !== 'igual') return;
+      }
       b.s = 'porleer'; const nb = await addBook({ ...b, hasFile: false });
       if (ns !== 'porleer') { const keepSt = b.st, keepEn = b.en; await setStatus(nb, ns); if (keepSt) nb.st = keepSt; if (keepEn) nb.en = keepEn; await saveBook(nb); }
     }

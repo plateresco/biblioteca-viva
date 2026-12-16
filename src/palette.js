@@ -1,3 +1,4 @@
+import { buscarLibros } from './tanda12.js';
 import { visible } from './bloqueo.js';
 // Búsqueda global (Ctrl K o /): libros, frases y acciones.
 import { S, byId, coverUrl } from './state.js';
@@ -49,10 +50,10 @@ export function openPalette() {
       S.books.filter(visible).slice(0, 4).forEach(b => { if (!html.includes('<h5>Libros')) html += '<h5>Libros</h5>'; html += libroFila(b); });
       html += '<h5>Acciones</h5>'; ACTIONS.slice(0, 7).forEach(a => { html += fila(a[1], a[0], '', a[2]); });
     } else {
-      const bs = S.books.filter(b => visible(b) && (b.t + ' ' + b.a).toLowerCase().includes(q)).slice(0, 6);
+      const bsr = buscarLibros(raw, S.books.filter(visible)).slice(0, 6), bs = bsr.map(x => x.b), aprox = bsr.length && !bsr[0].exacto;
       const qs = S.notes.filter(n => n.text.toLowerCase().includes(q)).slice(0, 3);
       const as = ACTIONS.filter(a => a[0].toLowerCase().includes(q)).slice(0, 5);
-      if (bs.length) { html += '<h5>Libros</h5>'; bs.forEach(b => { html += libroFila(b); }); }
+      if (bs.length) { html += aprox ? `<h5>Libros parecidos a «${esc(raw)}»</h5>` : '<h5>Libros</h5>'; bs.forEach(b => { html += libroFila(b); }); }
       if (qs.length) { html += '<h5>Frases</h5>'; html += frasesDe(qs); }
       if (as.length) { html += '<h5>Acciones</h5>'; as.forEach(a => { html += fila(a[1], a[0], '', a[2]); }); }
       html = chips + (html || '<div class="pi" style="color:var(--muted)">Nada coincide con tu búsqueda.</div>');

@@ -6,10 +6,19 @@ import { S, load, onChange, byId } from './state.js';
 import { P, setPref, THEMES } from './prefs.js';
 import { $, $$, ic, reduce, contarNumeros } from './ui.js';
 import { iniciarFormas } from './formas.js';
+import { enSeleccion, salirSeleccion } from './tanda12.js';
 import { iniciarBarras } from './barras.js';
 iniciarBarras();
 import { iniciarControles } from './controles.js';
 iniciarControles();
+
+// Mientras carga la estantería se dibuja la forma de lo que viene, para no ver una pantalla vacía ni saltos.
+$('#app').innerHTML = `<div class="esq" aria-hidden="true"><div class="sk" style="height:32px;width:55%"></div><div class="sk" style="height:16px;width:34%"></div><div class="sk" style="height:34px;width:100%;margin-top:6px;border-radius:99px"></div>${'<div class="sk" style="height:84px"></div>'.repeat(5)}</div>`;
+// Dónde estabas: pestaña, filtro y posición de la biblioteca (si fue hace menos de 12 horas).
+const leeRetoma = () => { try { return JSON.parse(localStorage.getItem('bv-retoma') || 'null'); } catch { return null; } };
+const guardaRetoma = () => { try { localStorage.setItem('bv-retoma', JSON.stringify({ tab: S.ui.tab, filter: S.ui.filter, scroll: $('#v-lib')?.scrollTop || 0, t: Date.now() })); } catch { } };
+addEventListener('pagehide', guardaRetoma);
+document.addEventListener('visibilitychange', () => { if (document.hidden) guardaRetoma(); });
 import { iniciarNavegar } from './navegar.js';
 iniciarNavegar();
 import { drawLib, selectBook, isWide } from './lib.js';
@@ -117,7 +126,10 @@ async function autoStart() {
 }
 load().then(() => {
   iniciarFormas();
+  const ret = leeRetoma();
+  if (S.books.length && ret && Date.now() - ret.t < 12 * 36e5 && TABS.some(x => x[0] === ret.tab)) { S.ui.tab = ret.tab; if (ret.filter && ret.tab === 'lib') S.ui.filter = ret.filter; }
   if (!S.books.length) S.ui.tab = 'lib'; shell(); go(S.ui.tab); autoStart(); checkReminder(ctx);
+  if (ret && S.ui.tab === 'lib' && ret.scroll && Date.now() - ret.t < 12 * 36e5) requestAnimationFrame(() => { const l = $('#v-lib'); if (l) l.scrollTop = ret.scroll; });
   // Los títulos de los lomos se miden con la tipografía real: al terminar de cargar las fuentes se vuelven a calcular.
   Promise.all(['600 12px Figtree', '700 12px Figtree', '400 12px "Young Serif"', 'italic 500 12px Newsreader'].map(f => document.fonts.load(f).catch(() => { })))
     .then(() => { resetSpineCache(); if (!sceneOpen()) redraw(); });
@@ -150,6 +162,7 @@ if (window.AndroidApp) addEventListener('contextmenu', e => { if (!e.target.clos
 // Botón Atrás: cierra primero lo que esté abierto (búsqueda, hoja, escena, lector); después vuelve a Hoy; si ya está en Hoy, la app pasa a segundo plano.
 window.__atras = () => {
   if ($('#pal')) { $('#pal').remove(); return true; }
+  if (enSeleccion() && !$('#sheet') && !$('#reader')) { salirSeleccion(); return true; }
   if ($('#reader')) { $('#rBack')?.click(); return true; }
   if (sceneOpen()) { closeScene(); return true; }
   if ($('#sheet')) { closeSheet(); return true; }

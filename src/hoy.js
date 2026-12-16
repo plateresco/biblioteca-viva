@@ -1,3 +1,4 @@
+import { anotarPaginas } from './tanda12.js';
 import { forma } from './formas.js';
 import { pl } from './plural.js';
 import { S, ST, byId, coverUrl, addPages, addTime, saveBook, setStatus, today, MES } from './state.js';
@@ -69,7 +70,7 @@ export function drawHoy(ctx) {
    <div class="card hc cont herob">${cur ? `<div class="hero3"><div class="cv3"><span class="rcov big" style="--c1:${cur.c1 || '#555'};--forma:${forma(cur)};${cu ? `--art:url('${cu}')` : ''}">${cu ? '' : `<i>${esc(cur.t)}</i>`}</span></div>
      <div class="hinfo"><h3>Seguir leyendo</h3><b class="ht">${esc(cur.t)}</b><span class="hsub">${esc(cur.a)}</span>
      <div class="pbar"><i style="width:${Math.round((cur.r || 0) / cur.p * 100)}%"></i></div><span class="hsub">${cur.r ? `Pág. ${cur.r} de ${cur.p} · ` : ''}${esc(leftText(cur))}</span>
-     <button class="go" id="goCur">${cur.hasFile ? '▶ Leer ahora' : (sess.running ? 'Sesión en curso' : '▶ Empezar sesión')}</button>${cur.hasFile ? '<button class="linkb" id="sman">Anotar lectura de papel</button>' : ''}</div></div>` : `<h3>Seguir leyendo</h3><div class="sub">No tienes un libro en curso. Elige uno de tu estantería.</div>`}</div>
+     <button class="go" id="goCur">${cur.hasFile ? '▶ Leer ahora' : (sess.running ? 'Sesión en curso' : '▶ Empezar sesión')}</button>${!cur.hasFile ? '<button class="linkb" id="anota">Anotar páginas</button>' : ''}${cur.hasFile ? '<button class="linkb" id="sman">Anotar lectura de papel</button>' : ''}</div></div>` : `<h3>Seguir leyendo</h3><div class="sub">No tienes un libro en curso. Elige uno de tu estantería.</div>`}</div>
    ${S.books.filter(b => (b.s === 'porleer' || b.s === 'leyendo') && visible(b)).length >= 3 ? `<div class="card hc qlhc"><div style="min-width:0;flex:1"><h3>¿Qué leo hoy?</h3><div class="sub">Dos preguntas y te propongo un libro.</div></div><button class="btn" id="qlh">Elegir</button></div>` : ''}
    <div class="card hc metac"><button class="ring5" id="gdb" style="--p:${Math.min(100, Math.round(done / goal * 100))}" aria-label="Meta de hoy: ${done} de ${pl(goal, 'página', 'páginas')}. Tocar para cambiar la meta"><i>${done}</i></button>
      <div style="min-width:0;flex:1"><h3>Meta de hoy</h3><div class="sub">${done} de ${goal} págs.</div><div class="sub" style="margin-top:2px">${done >= goal ? '¡Meta cumplida hoy!' : `Faltan ${goal - done}.`}${minutesToday() ? ` Hoy: ${fmtDur(minutesToday())}.` : ''}</div></div></div>
@@ -105,6 +106,7 @@ export function drawHoy(ctx) {
     drawHoy(ctx); alSesion();
   });
   $('.cv3', v)?.addEventListener('click', () => viajar($('.cv3 .rcov', v), () => ctx.openSheet(cur.id)));
+  $('#anota', v)?.addEventListener('click', () => anotarPaginas(cur, () => drawHoy(ctx)));
   $('#sman', v)?.addEventListener('click', () => { sess.show = true; drawHoy(ctx); alSesion(); });
   $$('[data-r]', v).forEach(b => b.onclick = () => { const x = byId(+b.dataset.r); x.hasFile ? ctx.openReader(x.id) : ctx.openSheet(x.id); });
   $('#qlh', v)?.addEventListener('click', () => import('./tanda7.js').then(m => m.queLeoHoy(ctx)));

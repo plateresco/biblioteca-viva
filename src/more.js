@@ -82,6 +82,8 @@ const miniTema = k => {
   return `<span class="mtema" style="--f:${mitad ? 'linear-gradient(115deg,#EFE6D2 50%,#0E1417 50%)' : f};--c:${c};--t:${t};--a:${a}" aria-hidden="true"><u></u><s></s><s></s><em></em></span>`;
 };
 const grupoAbierto = () => { try { return localStorage.getItem('bv-grupo') ?? 'Leer'; } catch { return 'Leer'; } };
+// Otras palabras con las que alguien puede buscar cada página.
+const SINONIMOS = { apariencia: 'tema oscuro claro color modo noche fuente letra tamaño kindle diseno estilo', sync: 'copia respaldo backup drive nube google sincronizar exportar guardar', recordatorio: 'aviso notificacion alarma hora avisar', privacidad: 'pin huella bloqueo clave contrasena ocultar', papelera: 'borrados eliminados recuperar quitados', espacio: 'memoria almacenamiento archivos liberar', vozneuronal: 'voz audio escuchar leer en voz alta', atajos: 'teclado accesibilidad gestos', plan: 'fecha meta terminar objetivo', racha: 'dias seguidos habito constancia', importar: 'agregar añadir csv goodreads epub pdf', perfiles: 'usuario familia cuenta', repetidos: 'duplicados iguales', retos: 'logros metas insignias', diagnostico: 'error problema fallo', version: 'actualizar update novedad', ayuda: 'como tutorial soporte' };
 const GRUPOS = [
   ['Leer', '#62B7AB', ['quehoy', 'foco', 'plan', 'racha', 'avisos', 'retos', 'bingo', 'glosario', 'personajes', 'buscar', 'traducir', 'notasvoz', 'asistente', 'vozneuronal', 'recordatorio']],
   ['Mi biblioteca', '#E4B861', ['colecciones', 'smart', 'deseos', 'autores', 'diario', 'importar', 'estanteria', 'catalogo', 'opds', 'datos', 'linea', 'portadas', 'repetidos', 'espacio', 'viaje', 'papelera']],
@@ -96,7 +98,7 @@ export function drawMore(ctx) {
     let q = '';
     const pinta = () => {
       const favs = favoritos(), fila = ([k, n, sf, i]) => `<div class="mlw"><button class="ml" data-k="${k}"><span class="mi">${ic(i)}</span><span class="mt"><b>${n}</b><small>${sf()}</small></span></button><button class="mstar" data-s="${k}" aria-pressed="${favs.includes(k)}" aria-label="${favs.includes(k) ? 'Quitar de favoritos' : 'Fijar en favoritos'}">${ic('star')}</button></div>`;
-      const ok = m => !q || norma(m[1] + ' ' + m[2]()).includes(norma(q));
+      const ok = m => !q || norma(q).split(/\s+/).every(w => norma(m[1] + ' ' + m[2]() + ' ' + (SINONIMOS[m[0]] || '')).includes(w));
       let h = '';
       if (!q && favs.length) h += `<div class="grp5">Favoritos</div><div class="mlist">${favs.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(fila).join('')}</div>`;
       for (const [gn, color, claves] of GRUPOS) {

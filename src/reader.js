@@ -54,7 +54,7 @@ export async function openReader(id, cfiTarget) {
       <div class="lrow2"><button class="lchip" id="lRate">Velocidad <b>1x</b></button><button class="lchip" id="lSleep">Dormir <b>Apagado</b></button></div></div>
     <div class="rfoot"><div class="nav">
       <button class="iconbtn" id="rPrev" aria-label="Página anterior">${ic('left')}</button>
-      <div class="rwrap"><input type="range" id="rSlide" min="0" max="1000" value="0" aria-label="Posición en el libro" disabled><div class="ticks" id="rTicks"></div></div>
+      <div class="rwrap"><input type="range" id="rSlide" min="0" max="1000" value="0" aria-label="Posición en el libro" disabled><div class="ticks" id="rTicks"></div><button class="rvolver" id="rVolver" type="button" hidden>↩ Volver a la pág. <span id="rVo"></span></button></div>
       <button class="iconbtn" id="rNext" aria-label="Página siguiente">${ic('right')}</button>
       <button class="iconbtn" id="rListen" aria-label="Escuchar en voz alta">${ic('phones')}</button></div>
       <div class="small" id="rPage"></div></div>`;
@@ -250,6 +250,16 @@ export async function openReader(id, cfiTarget) {
     const up = () => { strip.removeEventListener('pointermove', mv); strip.removeEventListener('pointerup', up); strip.removeEventListener('pointercancel', up); if (movio) { setPref('dim', prefs.dim || 0); tipT = setTimeout(() => { tip.hidden = true; }, 700); } else go(-1); };
     strip.addEventListener('pointermove', mv); strip.addEventListener('pointerup', up); strip.addEventListener('pointercancel', up);
   });
+  // Después de saltar lejos (barra o capítulos) aparece un botón para volver al punto exacto donde estabas.
+  let origen = null, volverT;
+  const aqui = () => ({ cfi: b.cfi, pag: Math.round(+$('#rSlide', root).value / 1000 * b.p) });
+  const chipV = $('#rVolver', root);
+  const ofrecer = o => { origen = o; $('#rVo', root).textContent = Math.max(1, o.pag); chipV.hidden = false; requestAnimationFrame(() => chipV.classList.add('on')); clearTimeout(volverT); volverT = setTimeout(escondeV, 14000); };
+  const escondeV = () => { chipV.classList.remove('on'); setTimeout(() => { if (!chipV.classList.contains('on')) chipV.hidden = true; }, 250); };
+  const preparaV = () => { if (!chipV.classList.contains('on')) origen = aqui(); };
+  $('#rSlide', root).addEventListener('pointerdown', preparaV); $('#rSlide', root).addEventListener('keydown', preparaV);
+  $('#rSlide', root).addEventListener('input', e => { if (!origen) return; const p = Math.round(e.target.value / 1000 * b.p); if (Math.abs(p - origen.pag) > 20) ofrecer(origen); else escondeV(); });
+  chipV.onclick = () => { if (origen?.cfi) { stopTTS(); rendition.display(origen.cfi); } escondeV(); };
   $('#rSlide', root).oninput = e => { if (!ready) return; stopTTS(); const c = book.locations.cfiFromPercentage(e.target.value / 1000); if (c) rendition.display(c); };
 
   /* ----- paneles ----- */
@@ -273,7 +283,7 @@ export async function openReader(id, cfiTarget) {
     const nav = await book.loaded.navigation, flat = [];
     const walk = (a, d) => a.forEach(t => { flat.push([t.label.trim(), t.href, d]); t.subitems && walk(t.subitems, d + 1); }); walk(nav.toc, 0);
     $('#tocl', root).innerHTML = flat.length ? flat.map(([l, h, d], i) => `<a data-i="${i}" style="padding-left:${d * 16}px">${esc(l)}</a>`).join('') : 'Este libro no trae índice.';
-    $$('#tocl a', root).forEach(a => a.onclick = () => { stopTTS(); rendition.display(flat[+a.dataset.i][1]); hidePanel(); });
+    $$('#tocl a', root).forEach(a => a.onclick = () => { stopTTS(); const o = aqui(); rendition.display(flat[+a.dataset.i][1]); hidePanel(); if (o.cfi) ofrecer(o); });
   });
 
   let lastHL = null;
