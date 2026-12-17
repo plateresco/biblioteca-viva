@@ -4,6 +4,7 @@ import lit4 from '@fontsource/literata/files/literata-latin-400-normal.woff2?url
 import lit4i from '@fontsource/literata/files/literata-latin-400-italic.woff2?url';
 import lit7 from '@fontsource/literata/files/literata-latin-700-normal.woff2?url';
 import lit7i from '@fontsource/literata/files/literata-latin-700-italic.woff2?url';
+import * as L17m from './lector17.js';
 import { S, byId, getFile, setStatus, persistBook, addPages, addTime, saveNote, removeNote, emit } from './state.js';
 import { $, $$, esc, ic, toast } from './ui.js';
 import { hayAsistente, abrirTraductor, abrirAsistente, grabarNota } from './tanda5.js';
@@ -174,6 +175,7 @@ export async function openReader(id, cfiTarget) {
   if (b.muestra) toast('Es una muestra: no cuenta como lectura');
   if (!b.lang) book.loaded?.metadata?.then(m => { const l = String(m?.language || '').slice(0, 2).toLowerCase(); if (l) { b.lang = l; persist(); } }).catch(() => { });
   if (!b.muestra && b.s !== 'leyendo' && b.s !== 'leido') { const prev = b.s; await setStatus(b, 'leyendo'); if (prev === 'porleer') toast('Empezaste este libro: quedó en “Leyendo”'); }
+  let L17 = null;
   let ready = false, finishedAsked = b.s === 'leido', saveT;
   const persist = () => { clearTimeout(saveT); b.dev = { n: nombreDispositivo(), t: Date.now() }; saveT = setTimeout(() => persistBook(b), 600); };
   // Si lo leías en otro dispositivo hace poco, se avisa que se continúa desde ahí.
@@ -304,7 +306,7 @@ export async function openReader(id, cfiTarget) {
   };
   $('#rPrev', root).onclick = () => go(-1);
   $('#rNext', root).onclick = () => go(1);
-  const onKey = e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return; if (e.key === 'b' || e.key === 'B') { $('#rMark', root).click(); } if ((e.key === 'd' || e.key === 'D') && selCfi && bar) { bar.querySelector('[data-def]')?.click(); } if (e.key === '+' || e.key === '=') $('#fp', root)?.click(); if (e.key === '-') $('#fm', root)?.click(); if (e.key === 'h' || e.key === 'H') { if (selCfi && bar) saveHL(lastColor); } if (e.key === '/') { e.preventDefault?.(); $('#rSearch', root).click(); } if (e.key === 'ArrowRight' || e.key === 'PageDown') go(1); if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(-1); if (e.key === 'Escape') { if (!$('#panel', root).hidden) hidePanel(); else close(); } };
+  const onKey = e => { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return; if (e.key === 'b' || e.key === 'B') { $('#rMark', root).click(); } if ((e.key === 'd' || e.key === 'D') && selCfi && bar) { bar.querySelector('[data-def]')?.click(); } if (e.key === '+' || e.key === '=') $('#fp', root)?.click(); if (e.key === '-') $('#fm', root)?.click(); if (e.key === 'h' || e.key === 'H') { if (selCfi && bar) saveHL(lastColor); } if (e.key === '/') { e.preventDefault?.(); $('#rSearch', root).click(); } const rt = L17m.esRtl(book, rendition) ? -1 : 1; if (e.key === 'ArrowRight') go(rt); if (e.key === 'PageDown') go(1); if (e.key === 'ArrowLeft') go(-rt); if (e.key === 'PageUp') go(-1); if (e.key === 'Escape') { if (!$('#panel', root).hidden) hidePanel(); else close(); } };
   rendition.on('keyup', onKey); document.addEventListener('keyup', onKey);
   let tx = 0, ty = 0;
   // Gestos dentro del libro: doble toque en el centro marca la página; pellizcar cambia el tamaño de la letra.
@@ -335,7 +337,8 @@ export async function openReader(id, cfiTarget) {
   const ZDEF = { norm: { izq: 'ant', der: 'sig', arr: 'menu', aba: 'barra', cen: 'ambas' }, zurdo: { izq: 'sig', der: 'ant', arr: 'menu', aba: 'barra', cen: 'ambas' }, solo: { izq: 'nada', der: 'sig', arr: 'menu', aba: 'barra', cen: 'ambas' } };
   const ZNOM = { izq: 'Borde izquierdo', der: 'Borde derecho', arr: 'Franja de arriba', aba: 'Franja de abajo', cen: 'Centro' };
   const ZACC = { sig: 'Página siguiente', ant: 'Página anterior', menu: 'Mostrar la cabecera', barra: 'Mostrar la barra de avance', ambas: 'Mostrar u ocultar las dos', nada: 'No hace nada' };
-  const zmapa = () => prefs.zonas === 'perso' ? { ...ZDEF.norm, ...(prefs.zmap || {}) } : (ZDEF[prefs.zonas || 'norm'] || ZDEF.norm);
+  const zmapa0 = () => prefs.zonas === 'perso' ? { ...ZDEF.norm, ...(prefs.zmap || {}) } : (ZDEF[prefs.zonas || 'norm'] || ZDEF.norm);
+  const zmapa = () => L17m.esRtl(book, rendition) ? L17m.swapRtl(zmapa0()) : zmapa0();
   const zonaDe = (xf, yf) => { const solo = prefs.zonas === 'solo'; if (yf < .12) return 'arr'; if (yf > .88) return 'aba'; if (xf < (solo ? .15 : .22)) return 'izq'; if (xf > (solo ? .45 : .78)) return 'der'; return 'cen'; };
   function accion(a) {
     if (a === 'sig') go(1); else if (a === 'ant') go(-1); else if (a === 'menu') muestraUI(true, false); else if (a === 'barra') muestraUI(false, true); else if (a === 'ambas') alternarBarras();
@@ -425,9 +428,9 @@ export async function openReader(id, cfiTarget) {
   $('#rMas', root).onclick = () => {
     const viejo = $('.rmenu', root); if (viejo) return viejo.remove();
     const m = document.createElement('div'); m.className = 'rmenu'; m.setAttribute('role', 'menu');
-    m.innerHTML = [['rToc', 'menu', 'Capítulos'], ['rSearch', 'search', 'Buscar en el libro'], ['rNotes', 'quote', 'Subrayados y notas'], ['rListen', 'phones', 'Escuchar en voz alta']].map(([id, i, n]) => `<button role="menuitem" data-a="${id}">${ic(i)}${n}</button>`).join('');
+    m.innerHTML = [['rToc', 'menu', 'Capítulos'], ['rSearch', 'search', 'Buscar en el libro'], ['rNotes', 'quote', 'Subrayados y notas'], ['rListen', 'phones', 'Escuchar en voz alta'], ...L17m.ITEMS.filter(x => x[0] !== 'l17papel' || book.pageList?.pages?.length).map(([i, n]) => [i, 'quote', n])].map(([id, i, n]) => `<button role="menuitem" data-a="${id}">${ic(i)}${n}</button>`).join('');
     root.appendChild(m);
-    m.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; m.remove(); $('#' + a, root).click(); };
+    m.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; m.remove(); if (a.startsWith('l17')) return L17?.accion(a); $('#' + a, root).click(); };
     setTimeout(() => root.addEventListener('click', function fuera(e) { if (!e.target.closest('.rmenu,#rMas')) { m.remove(); root.removeEventListener('click', fuera); } }), 0);
   };
   // La cabecera y la barra de avance salen por encima de la página solo cuando las llamas; se esconden solas.
@@ -440,7 +443,7 @@ export async function openReader(id, cfiTarget) {
   $('#rToc', root).onclick = () => togglePanel('toc', `<h3>Capítulos</h3><div class="toc" id="tocl">Cargando…</div>`, async () => {
     const nav = await book.loaded.navigation, flat = [];
     const walk = (a, d) => a.forEach(t => { flat.push([t.label.trim(), t.href, d]); t.subitems && walk(t.subitems, d + 1); }); walk(nav.toc, 0);
-    $('#tocl', root).innerHTML = flat.length ? flat.map(([l, h, d], i) => `<a data-i="${i}" style="padding-left:${d * 16}px">${esc(l)}</a>`).join('') : 'Este libro no trae índice.';
+    $('#tocl', root).innerHTML = flat.length ? flat.map(([l, h, d], i) => { const mm = L17m.minCapitulo(book, h, flat[i + 1]?.[1], fmtMin); return `<a data-i="${i}" style="padding-left:${d * 16}px">${esc(l)}${mm ? ` <span class="small" style="opacity:.6">· ${mm}</span>` : ''}</a>`; }).join('') : 'Este libro no trae índice.';
     $$('#tocl a', root).forEach(a => a.onclick = () => { stopTTS(); const o = aqui(); rendition.display(flat[+a.dataset.i][1]); hidePanel(); if (o.cfi) ofrecer(o); });
   });
 
@@ -464,6 +467,7 @@ export async function openReader(id, cfiTarget) {
           const lbl = ([...capis].reverse().find(x => x.i <= item.index) || {}).l || ''; let titulo = false;
           for (const h of item.find(term)) {
             if (!titulo && lbl) { titulo = true; out.insertAdjacentHTML('beforeend', `<div class="small grp16">${esc(lbl)}</div>`); }
+            if (prefs.nospoil && L17?.futuro(h.cfi)) continue;
             n++; const a = document.createElement('button'); a.className = 'hit'; a.dataset.d = /[—«“]/.test(h.excerpt) ? '1' : ''; a.innerHTML = esc(h.excerpt).replace(re, '<mark>$1</mark>');
             a.onclick = async () => { stopTTS(); await rendition.display(h.cfi); if (lastHL) rendition.annotations.remove(lastHL, 'highlight'); lastHL = h.cfi; rendition.annotations.highlight(h.cfi, {}, () => { }, 'hl-search', { fill: '#F2C94C', 'fill-opacity': '.55' }); hidePanel(); };
             out.appendChild(a); if (n >= 300) break;
@@ -482,6 +486,7 @@ export async function openReader(id, cfiTarget) {
   const neuralId = () => { try { return AN && AN.neuralLista && prefs.neural && AN.neuralLista(prefs.neural) ? prefs.neural : null; } catch { return null; } };
   const propia = () => nativa || !!neuralId();      // las dos avisan desde Android cuando termina cada frase
   const hayVoz = () => nativa || !!neuralId() || ('speechSynthesis' in window);
+  const vozLang = v => b.lang && !/^es/.test(b.lang) ? v.find(x => String(x.lang || '').toLowerCase().startsWith(b.lang)) : null;
   const voices = () => {
     try {
       if (nativa) return JSON.parse(AN.ttsVoces() || '[]').sort((a, b) => (b.net - a.net) || (b.q - a.q) || a.name.localeCompare(b.name));
@@ -522,6 +527,10 @@ export async function openReader(id, cfiTarget) {
       <label>Arrastrar por el borde izquierdo<select id="dgl"><option value="brillo" ${(prefs.dragL || 'brillo') === 'brillo' ? 'selected' : ''}>Cambia el brillo</option><option value="letra" ${prefs.dragL === 'letra' ? 'selected' : ''}>Cambia el tamaño de la letra</option><option value="nada" ${prefs.dragL === 'nada' ? 'selected' : ''}>Nada</option></select></label>
       <label>Arrastrar por el borde derecho<select id="dgr"><option value="nada" ${(prefs.dragR || 'nada') === 'nada' ? 'selected' : ''}>Nada</option><option value="letra" ${prefs.dragR === 'letra' ? 'selected' : ''}>Cambia el tamaño de la letra</option><option value="brillo" ${prefs.dragR === 'brillo' ? 'selected' : ''}>Cambia el brillo</option></select></label>
       <button class="btn ghost" id="zver" type="button" style="color:inherit">Ver las zonas sobre la página</button></div>
+    <label class="chk"><input type="checkbox" id="l17c-facil" ${prefs.facil ? 'checked' : ''}> Lectura fácil: más espacio entre letras y palabras</label>
+    <label class="chk"><input type="checkbox" id="l17c-nospoil" ${prefs.nospoil ? 'checked' : ''}> Buscar sin spoilers (oculta lo que aún no has leído)</label>
+    <label class="chk"><input type="checkbox" id="l17c-sacude" ${prefs.sacude !== false ? 'checked' : ''}> Sacudir el teléfono pausa la lectura en voz alta</label>
+    <label class="chk"><input type="checkbox" id="l17c-atenua" ${prefs.atenua !== false ? 'checked' : ''}> Oscurecer poco a poco los últimos 5 minutos del temporizador de sueño</label>
     ${window.AndroidApp?.noMolestar ? `<label class="chk"><input type="checkbox" id="dnd" ${prefs.dnd ? 'checked' : ''}> No molestar mientras leo</label>` : ''}
     </div>
     <div class="opts" data-pane="voz" ${pestana === 'voz' ? '' : 'hidden'}>
@@ -641,7 +650,7 @@ export async function openReader(id, cfiTarget) {
     if (prefs.rapido) { saveHL(lastColor); return; }
     const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
     bar = document.createElement('div'); bar.className = 'savebar sb14';
-    bar.innerHTML = `${Object.keys(COL).map(c => `<button class="hdotb" data-c="${c}" style="background:${COL[c]}" aria-label="Subrayar en ${c}"></button>`).join('')}<button class="defbtn" data-nota>${svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}Nota</button><button class="defbtn" data-cp>${svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>')}Copiar</button><button class="defbtn" data-ci>Citar</button><span class="sep"></span><button class="defbtn" data-def>Definir</button><button class="defbtn" data-tr>Traducir</button><button class="defbtn" data-bus>Buscar</button>${hayAsistente() ? '<button class="defbtn" data-ia>Explicar</button>' : ''}${prefs.reac !== false ? `<div class="emorow">${['😢', '😂', '😮', '❤️', '🤔'].map(x => `<button class="emob" data-e="${x}" aria-label="Reacción ${x}">${x}</button>`).join('')}</div>` : ''}<input class="sbin" placeholder="Escribe tu nota y pulsa Enter" hidden>`;
+    bar.innerHTML = `${Object.keys(COL).map(c => `<button class="hdotb" data-c="${c}" style="background:${COL[c]}" aria-label="Subrayar en ${L17m.nombreColor(prefs, c)}" title="${L17m.nombreColor(prefs, c)}"></button>`).join('')}<button class="defbtn" data-nota>${svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}Nota</button><button class="defbtn" data-cp>${svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>')}Copiar</button><button class="defbtn" data-ci>Citar</button><button class="defbtn" data-sm>Saber más</button><button class="defbtn" data-pq>Pregunta</button><span class="sep"></span><button class="defbtn" data-def>Definir</button><button class="defbtn" data-tr>Traducir</button><button class="defbtn" data-bus>Buscar</button>${hayAsistente() ? '<button class="defbtn" data-ia>Explicar</button>' : ''}${prefs.reac !== false ? `<div class="emorow">${['😢', '😂', '😮', '❤️', '🤔'].map(x => `<button class="emob" data-e="${x}" aria-label="Reacción ${x}">${x}</button>`).join('')}</div>` : ''}<input class="sbin" placeholder="Escribe tu nota y pulsa Enter" hidden>`;
     $('.vwrap', root).appendChild(bar);
     // junto al texto elegido (si no se puede calcular, queda abajo, centrada)
     try {
@@ -652,13 +661,15 @@ export async function openReader(id, cfiTarget) {
       bar.style.left = x + 'px'; bar.style.top = y + 'px'; bar.style.bottom = 'auto'; bar.style.transform = 'none';
     } catch { }
     const inp = bar.querySelector('.sbin');
-    inp.onkeydown = ev => { if (ev.key === 'Enter' && inp.value.trim()) saveHL(lastColor, inp.value.trim()); ev.stopPropagation(); };
+    inp.onkeydown = ev => { if (ev.key === 'Enter' && inp.value.trim()) saveHL(lastColor, (inp.dataset.pq ? '❓ ' : '') + inp.value.trim()); ev.stopPropagation(); };
     inp.onkeyup = ev => ev.stopPropagation();
     bar.onclick = e => {
       if (e.target.closest('[data-tr]')) { abrirTraductor(selText, b); return; }
       if (e.target.closest('[data-ia]')) { let sec = ''; try { sec = contents.document.body.innerText || ''; } catch { } abrirAsistente(selText, sec, b); return; }
       if (e.target.closest('[data-def]')) { const pal = selText.split(/\s+/)[0]; import('./glosario.js').then(m => m.definir(pal, selText, b)); return; }
       if (e.target.closest('[data-nota]')) { clearTimeout(barT); inp.hidden = false; inp.focus(); return; }
+      if (e.target.closest('[data-sm]')) { const t = selText; hideSave(); L17?.saberMas(t); return; }
+      if (e.target.closest('[data-pq]')) { clearTimeout(barT); inp.hidden = false; inp.placeholder = 'Escribe tu pregunta y pulsa Enter'; inp.dataset.pq = '1'; inp.focus(); return; }
       if (e.target.closest('[data-ci]')) { const t = selText, pg = (b.r || 0) ? `, p. ${b.r}` : ''; hideSave(); (navigator.clipboard?.writeText(`«${t}»\n— ${b.a}, ${b.t}${pg}.`) || Promise.reject()).then(() => toast('Cita copiada con autor, libro y página'), () => toast('No se pudo copiar')); return; }
       if (e.target.closest('[data-cp]')) { const t = selText; hideSave(); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Frase copiada'), () => toast('No se pudo copiar')); return; }
       if (e.target.closest('[data-bus]')) { const t = selText.slice(0, 60); hideSave(); if (panel.dataset.k === 'search' && !panel.hidden) hidePanel(); $('#rSearch', root).click(); const q = $('#q', root); if (q) { q.value = t; q.onkeydown({ key: 'Enter' }); } return; }
@@ -702,9 +713,10 @@ export async function openReader(id, cfiTarget) {
         $$('[data-mp]', root).forEach(x => x.onclick = () => { stopTTS(); rendition.display(pts[+x.dataset.mp].cfi); if (innerWidth < 1000) hidePanel(); });
       }
     } catch { }
-    $('#mkl', root).innerHTML = marks().length ? `<div class="small" style="margin-bottom:6px">Marcadores</div>${marks().slice().sort((x, y) => x.pct - y.pct).map((m, i) => `<div class="hit nt"><button data-mk="${i}" style="text-align:left;flex:1">${ic('bookmark')} Página marcada${m.pct ? ` · ${m.pct} %` : ''}</button><button data-mx="${m.t}" aria-label="Quitar marcador">×</button></div>`).join('')}<div class="small" style="margin:10px 0 6px">Subrayados</div>` : '';
+    $('#mkl', root).innerHTML = marks().length ? `<div class="small" style="margin-bottom:6px">Marcadores</div>${marks().slice().sort((x, y) => x.pct - y.pct).map((m, i) => `<div class="hit nt"><button data-mk="${i}" style="text-align:left;flex:1">${ic('bookmark')} ${m.nom ? esc(m.nom) : 'Página marcada'}${m.pct ? ` · ${m.pct} %` : ''}</button><button data-mn="${m.t}" aria-label="Ponerle nombre">✎</button><button data-mx="${m.t}" aria-label="Quitar marcador">×</button></div>`).join('')}<div class="small" style="margin:10px 0 6px">Subrayados</div>` : '';
     const ordenadas = marks().slice().sort((x, y) => x.pct - y.pct);
     $$('[data-mk]', root).forEach(x => x.onclick = () => { stopTTS(); rendition.display(ordenadas[+x.dataset.mk].cfi); if (innerWidth < 1000) hidePanel(); });
+    $$('[data-mn]', root).forEach(x => x.onclick = () => { const m = marks().find(k => String(k.t) === x.dataset.mn); if (m) L17.marcadorNombre(m, async () => { await persistBook(b); $('#rNotes', root).click(); $('#rNotes', root).click(); }); });
     $$('[data-mx]', root).forEach(x => x.onclick = async () => { b.marks = marks().filter(m => String(m.t) !== x.dataset.mx); await persistBook(b); x.closest('.nt').remove(); pintaMark(); });
     $('#pjn', root).onclick = () => import('./personajes.js').then(m => m.abrirPersonajes(b));
     $('#vzn', root).onclick = () => grabarNota(b, Math.round((b.progress || 0) * 100) + ' %');
@@ -784,11 +796,11 @@ export async function openReader(id, cfiTarget) {
       if (nativa) {
         const id = String(++ttsId);
         window.__ttsFin = (i, st) => { if (i === id) { tts.cortada = st === 2; res(token === tts.token); } };
-        const v = voices(), pick = (esDialogo(text) && prefs.voice2 && v.find(x => x.name === prefs.voice2)) || v.find(x => x.name === prefs.voice) || v[0];
+        const v = voices(), pick = vozLang(v) || (esDialogo(text) && prefs.voice2 && v.find(x => x.name === prefs.voice2)) || v.find(x => x.name === prefs.voice) || v[0];
         AN.ttsHablar(id, text, pick ? pick.name : '', prefs.rate || 1); return;
       }
       const u = new SpeechSynthesisUtterance(text);
-      const dl = esDialogo(text), v = voices(), pick = (dl && prefs.voice2 && v.find(x => x.name === prefs.voice2)) || v.find(x => x.name === prefs.voice) || v[0];
+      const dl = esDialogo(text), v = voices(), pick = vozLang(v) || (dl && prefs.voice2 && v.find(x => x.name === prefs.voice2)) || v.find(x => x.name === prefs.voice) || v[0];
       if (dl && !prefs.voice2) u.pitch = 1.3;
       if (pick) { u.voice = speechSynthesis.getVoices().find(x => x.name === pick.name) || null; u.lang = pick.lang; } else u.lang = 'es-ES';
       u.rate = prefs.rate || 1;
@@ -862,7 +874,7 @@ export async function openReader(id, cfiTarget) {
   }, 5000);
   function close() {
     clearInterval(timeT); clearInterval(autoT); removeEventListener('resize', onRz); libroEst = null; try { fuenteURL && URL.revokeObjectURL(fuenteURL); } catch { } if (acc > flushed && !b.muestra) addTime(b.id, acc - flushed);
-    stopTTS(); hideSave(); clearTimeout(saveT); persistBook(b); delete window.__lecturaAccion; pararAmb(); clearInterval(calT); try { AN?.teclasVolumen && AN.teclasVolumen(false); AN?.pantallaEncendida && AN.pantallaEncendida(false); } catch { } delete window.__volumen; if (prefs.dnd && AN?.noMolestar) { try { AN.noMolestar(false); } catch { } }
+    L17?.destroy(); stopTTS(); hideSave(); clearTimeout(saveT); persistBook(b); delete window.__lecturaAccion; pararAmb(); clearInterval(calT); try { AN?.teclasVolumen && AN.teclasVolumen(false); AN?.pantallaEncendida && AN.pantallaEncendida(false); } catch { } delete window.__volumen; if (prefs.dnd && AN?.noMolestar) { try { AN.noMolestar(false); } catch { } }
     document.removeEventListener('keyup', onKey);
     try { book.destroy(); } catch { }
     clearInterval(pieT); try { if (AN?.pantallaCompleta) { AN.pantallaCompleta(false); AN.orientacion('auto'); } } catch { }
@@ -886,6 +898,7 @@ export async function openReader(id, cfiTarget) {
     resuT = setTimeout(close, 9000);
   }
   $('#rBack', root).onclick = salir;
+  L17 = L17m.iniciar({ root, b, book, rendition, tts, prefs, setPref, aqui, ofrecer, hidePanel, fmtMin, stopTTS });
   aplicaAuto();
   cur = { close };
 }

@@ -34,6 +34,8 @@ export function definir(palabra, ctx = '', libro = null) {
     else if (!def) { s.textContent = 'No encontré esa palabra en el Wikcionario. Puede estar en otra forma (por ejemplo, el masculino o el infinitivo).'; }
     else { s.textContent = 'Wikcionario'; $('#gdef1', o).textContent = def; }
     $('#gb', o).innerHTML = `<button class="btn" id="gsv">${ya() ? 'Ya está en tu glosario' : 'Guardar en el glosario'}</button><a class="btn ghost" href="https://es.wiktionary.org/wiki/${encodeURIComponent(w)}" target="_blank" rel="noopener">Abrir Wikcionario</a>`;
+    $('#gb', o).insertAdjacentHTML('afterbegin', '<button class="btn ghost" id="gpr" aria-label="Escuchar cómo se pronuncia">🔊</button>');
+    $('#gpr', o).onclick = () => { try { const u = new SpeechSynthesisUtterance(w); u.lang = libro?.lang || 'es-ES'; u.rate = .85; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { toast('No hay voz disponible'); } };
     const guarda = async auto => {
       if (ya()) return;
       gl().push({ id: newId(), w, def: (def || '').slice(0, 600), ctx: String(ctx).slice(0, 260), bookUid: libro?.uid || '', at: Date.now() });
