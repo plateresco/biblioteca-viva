@@ -51,7 +51,7 @@ function plegarHoy(v) {
   cont.append(bt, caja); pon();
 }
 export function drawHoy(ctx) {
-  const v = $('#v-hoy'), now = new Date(), cur = currentBook(), done = pagesToday(), goal = P.goalDay || 20, R = 40, C = 2 * Math.PI * R;
+  const v = $('#v-hoy'), now = new Date(), cur = currentBook(), mins = P.goalUnit === 'min', done = mins ? minutesToday() : pagesToday(), goal = mins ? (P.goalMin || 20) : (P.goalDay || 20), unidad = mins ? 'min' : 'págs.', R = 40, C = 2 * Math.PI * R;
   const retomar = S.books.filter(b => b !== cur && (b.s === 'abandonado' || (b.s === 'leyendo' && (daysSince(lastReadOf(b.id)) ?? 99) >= 7))).slice(0, 3);
   const q = S.notes.length ? S.notes[S.ui.qi % S.notes.length] : null;
   const dots = weekDots(), st = streak();
@@ -75,7 +75,7 @@ export function drawHoy(ctx) {
      <button class="go" id="goCur">${cur.hasFile ? '▶ Leer ahora' : (sess.running ? 'Sesión en curso' : '▶ Empezar sesión')}</button>${!cur.hasFile ? '<button class="linkb" id="anota">Anotar páginas</button>' : ''}${cur.hasFile ? '<button class="linkb" id="sman">Anotar lectura de papel</button>' : ''}</div></div>` : `<h3>Seguir leyendo</h3><div class="sub">No tienes un libro en curso. Elige uno de tu estantería.</div>`}</div>
    ${S.books.filter(b => (b.s === 'porleer' || b.s === 'leyendo') && visible(b)).length >= 3 ? `<div class="card hc qlhc"><div style="min-width:0;flex:1"><h3>¿Qué leo hoy?</h3><div class="sub">Dos preguntas y te propongo un libro.</div></div><button class="btn" id="qlh">Elegir</button></div>` : ''}
    <div class="card hc metac"><button class="ring5" id="gdb" style="--p:${Math.min(100, Math.round(done / goal * 100))}" aria-label="Meta de hoy: ${done} de ${pl(goal, 'página', 'páginas')}. Tocar para cambiar la meta"><i>${done}</i></button>
-     <div style="min-width:0;flex:1"><h3>Meta de hoy</h3><div class="sub">${done} de ${goal} págs.</div><div class="sub" style="margin-top:2px">${done >= goal ? '¡Meta cumplida hoy!' : `Faltan ${goal - done}.`}${minutesToday() ? ` Hoy: ${fmtDur(minutesToday())}.` : ''}</div></div></div>
+     <div style="min-width:0;flex:1"><h3>Meta de hoy</h3><div class="sub">${done} de ${goal} ${unidad}</div><div class="sub" style="margin-top:2px">${done >= goal ? '¡Meta cumplida hoy!' : `Faltan ${goal - done}.`}${!mins && minutesToday() ? ` Hoy: ${fmtDur(minutesToday())}.` : ''}</div></div></div>
    <div class="card hc semc"><div style="min-width:0;flex:1"><h3>Esta semana</h3><div class="sub">${dots.filter(d => d.on || d.gr).length} de ${pl(P.metaSemana || 5, 'día', 'días')} · racha de ${st} ${st === 1 ? 'día' : 'días'}</div>${dots.some(d => d.miss) && graciasQuedan() > 0 ? '<div class="sub" style="margin-top:2px">Toca un día vacío para usar una gracia.</div>' : ''}</div><div class="wdots">${dots.map(d => `<span class="${d.on ? 'on' : ''} ${d.gr ? 'gr' : ''} ${d.miss ? 'miss' : ''} ${d.today ? 'today' : ''}" ${d.miss && graciasQuedan() > 0 ? `data-gr="${d.f}" role="button" tabindex="0" aria-label="Usar un día de gracia"` : ''}><i></i>${d.l}</span>`).join('')}</div></div>
    <div class="card hc sessc" ${(cur && cur.hasFile && !sess.running && !sess.sec && !sess.pages && !sess.show) ? 'hidden' : ''}><h3>Sesión de lectura</h3>
      <select id="sbk" aria-label="Libro de la sesión">${sessBooks.map(b => `<option value="${b.id}" ${b.id === sess.bookId ? 'selected' : ''}>${esc(b.t)}</option>`).join('') || '<option value="">Sin libros</option>'}</select>
@@ -115,8 +115,9 @@ export function drawHoy(ctx) {
   $('#qlh', v)?.addEventListener('click', () => import('./tanda7.js').then(m => m.queLeoHoy(ctx)));
   $$('[data-gr]', v).forEach(x => x.onclick = async () => { if (await usarGracia(x.dataset.gr)) { toast('Usaste un día de gracia: tu racha sigue'); drawHoy(ctx); } });
   $('#gdb', v)?.addEventListener('click', () => {
-    const o = openSheet(`<h3>Meta diaria</h3><div class="sub">¿Cuántas páginas quieres leer cada día?</div><label style="display:grid;gap:4px;margin-top:12px;font-size:13px">Páginas por día<input id="gdi" type="number" min="1" value="${goal}" inputmode="numeric"></label><div class="row" style="margin-top:16px"><button class="btn" id="gdg">Guardar</button><button class="btn ghost" data-x>Cancelar</button></div>`);
-    $('#gdg', o).onclick = () => { setPref('goalDay', Math.max(1, +$('#gdi', o).value || 20)); closeSheet(); drawHoy(ctx); };
+    const o = openSheet(`<h3>Meta diaria</h3><div class="sub">¿Cuánto quieres leer cada día?</div><div class="row" id="gdu" style="gap:6px;margin-top:10px"><button class="chip" data-u="pag" aria-pressed="${!mins}">Páginas</button><button class="chip" data-u="min" aria-pressed="${mins}">Minutos</button></div><label style="display:grid;gap:4px;margin-top:12px;font-size:13px">${mins ? 'Minutos' : 'Páginas'} por día<input id="gdi" type="number" min="1" value="${goal}" inputmode="numeric"></label><div class="row" style="margin-top:16px"><button class="btn" id="gdg">Guardar</button><button class="btn ghost" data-x>Cancelar</button></div>`);
+    $$('#gdu [data-u]', o).forEach(x => x.onclick = () => { setPref('goalUnit', x.dataset.u); closeSheet(); drawHoy(ctx); $('#gdb', $('#v-hoy'))?.click(); });
+    $('#gdg', o).onclick = () => { setPref(mins ? 'goalMin' : 'goalDay', Math.max(1, +$('#gdi', o).value || 20)); closeSheet(); drawHoy(ctx); };
   });
   const fg = $('#rfg', v); if (fg) requestAnimationFrame(() => requestAnimationFrame(() => { fg.style.strokeDashoffset = C * (1 - Math.min(1, done / goal)); }));
 

@@ -1110,3 +1110,9 @@ body.haysel #v-lib{padding-bottom:150px}
 .mapa16{position:relative;height:16px;border-radius:9px;background:color-mix(in srgb,currentColor 14%,transparent);margin:2px 0}.mapa16 .ya{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:color-mix(in srgb,currentColor 18%,transparent)}
 .mapa16 button{position:absolute;top:3px;width:10px;height:10px;border-radius:50%;border:0;padding:0;transform:translateX(-50%)}.mapa16 button.mk{border-radius:2px;top:0;height:16px;width:6px}
 #reader.auto16 .rfoot::after{content:"▶ avance automático";position:absolute;right:12px;top:-18px;font-size:10px;opacity:.6}
+
+/* tanda 17 */
+.sinnum .streak,.sinnum .metac,.sinnum .semc,.sinnum .card16.meta16,.sinnum .card16.pila16,.sinnum .card17.dom17{display:none!important}
+.sinnum #v-stats>*{display:none!important}
+.sinnum #v-stats::before{content:"Leer sin números está activado: tus datos se siguen guardando. Puedes volver a verlos en Más → Apariencia.";display:block;padding:40px 22px;color:var(--muted);text-align:center;font-size:15px}
+.sinnum .pbar,.sinnum .ring5{visibility:hidden}

@@ -5,6 +5,7 @@ import { $, $$, esc, toast, openSheet, closeSheet } from './ui.js';
 import { novedades } from './autodatos.js';
 import { lastReadOf, daysSince, pagesOn, iso } from './metrics.js';
 import { visible } from './bloqueo.js';
+import { hoy17, bindHoy17 } from './tanda17.js';
 
 const dia = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
 const paginasEnDias = (desde, hasta) => { let t = 0; for (let i = desde; i < hasta; i++) t += pagesOn(dia(i)); return t; };
@@ -39,6 +40,7 @@ function regalos() {
   return tarjeta('reg16', 'Para regalar', l.map(({ b, d }) => `<div class="sub" style="margin-top:6px">🎁 ${d === 0 ? 'Hoy es' : `Faltan ${d} ${d === 1 ? 'día' : 'días'} para`} el de <b>${esc(b.regalo.para)}</b>: «${esc(b.t)}»</div>`).join(''));
 }
 function metaAprende() {
+  if (P.goalUnit === 'min') return '';
   if (S.meta.metaAj && daysSince(S.meta.metaAj) < 14) return '';
   const meta = P.goalDay || 20, sem = [0, 1, 2].map(i => paginasEnDias(i * 7, i * 7 + 7) / 7);
   if (sem.every(x => x >= meta * 1.2)) { const n = Math.max(meta + 5, Math.round(Math.min(...sem) / 5) * 5); return tarjeta('meta16', 'Tu meta diaria', `<div class="sub">Superaste ${meta} páginas al día tres semanas seguidas. ¿Subimos a <b>${n}</b>?</div><div class="row" style="margin-top:8px"><button class="btn" data-a="meta" data-n="${n}">Sí, subir</button><button class="btn ghost" data-a="metano">Dejarla</button></div>`); }
@@ -65,11 +67,12 @@ function jugarAdivina() {
 
 export function extrasHoy(v, ctx, redibuja) {
   const cont = v.querySelector('.hoy'); if (!cont) return;
-  const html = [nuevos(), regalos(), otraOportunidad(), metaAprende(), pila(), variedad(), maleta(), adivina()].join(''); if (!html) return;
+  const html = [hoy17(), nuevos(), regalos(), otraOportunidad(), metaAprende(), pila(), variedad(), maleta(), adivina()].join(''); if (!html) return;
   const caja = document.createElement('div'); caja.innerHTML = html;
   const ancla = cont.querySelector('.quotec') || null;
   [...caja.children].forEach(c => cont.insertBefore(c, ancla));
   cont.onclick = cont.onclick || null;
+  bindHoy17(v, ctx, redibuja);
   $$('.card16 [data-a]', v).forEach(b => b.onclick = async () => {
     const a = b.dataset.a;
     if (a === 'ver') ctx.openSheet(+b.dataset.id);

@@ -224,11 +224,17 @@ const PAGES = {
       <div class="card"><h3>Detalles de diseño</h3>
         <label class="chk2" style="margin-top:10px"><input type="checkbox" id="ap-col" ${P.colorLibro !== false ? 'checked' : ''}> El color del libro tiñe la pantalla Hoy y el lector</label>
         <label class="chk2"><input type="checkbox" id="ap-rec" ${P.rectas ? 'checked' : ''}> Esquinas más rectas</label>
-        <label class="chk2"><input type="checkbox" id="ap-cal" ${P.calma ? 'checked' : ''}> Reducir el movimiento y las animaciones</label></div>
+        <label class="chk2"><input type="checkbox" id="ap-cal" ${P.calma ? 'checked' : ''}> Reducir el movimiento y las animaciones</label>
+        <label class="chk2"><input type="checkbox" id="ap-snn" ${P.sinNum ? 'checked' : ''}> Leer sin números: esconde rachas, metas y estadísticas (se siguen guardando)</label>
+        <label class="chk2"><input type="checkbox" id="ap-car" ${P.carga ? 'checked' : ''}> Reloj de mesa con una frase tuya cuando el teléfono carga de noche y no lo usas</label>
+        <label class="chk2"><input type="checkbox" id="ap-cop" ${P.copiaSem !== false ? 'checked' : ''}> Guardar una copia semanal en este teléfono</label></div>
       <div class="card"><h3>Pantalla Hoy</h3><div class="sub">Cambia el orden de las tarjetas o escóndelas.</div><div class="hoyord" id="d-hoy"></div></div>`;
     $('#ap-col', b).onchange = e => { setPref('colorLibro', e.target.checked); redraw(); };
     $('#ap-rec', b).onchange = e => { setPref('rectas', e.target.checked); redraw(); };
     $('#ap-cal', b).onchange = e => { setPref('calma', e.target.checked); redraw(); };
+    $('#ap-snn', b).onchange = async e => { setPref('sinNum', e.target.checked); (await import('./tanda17.js')).aplicaSinNum(); };
+    $('#ap-car', b).onchange = e => setPref('carga', e.target.checked);
+    $('#ap-cop', b).onchange = e => setPref('copiaSem', e.target.checked);
     const grp = (id, fn) => $(id, b).addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; fn(x); redraw(); });
     grp('#d-acc', x => setPref('accent', x.dataset.c || null));
     grp('#d-wood', x => setPref('wood', x.dataset.w || null));
@@ -281,9 +287,10 @@ const PAGES = {
         <div class="mut"><i class="pt"></i>Copia automática: ${lastBackup() ? new Date(lastBackup()).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' }) : 'se hace con la próxima sincronización'}</div></div>
         <label style="display:grid;gap:4px;margin-top:12px;font-size:13px">Nombre de este dispositivo<input id="dvn" value="${esc(nombreDispositivo())}" maxlength="20"></label></div>` : ''}
       <div class="card"><h3>Copia de seguridad</h3><div class="sub">Libros, fechas, páginas, frases, pisos y colecciones. Los EPUB se quedan en tu Drive.</div>
-      <div class="row" style="margin-top:12px"><button class="btn ghost" id="ej">${ic('download')}Exportar copia (.json)</button><button class="btn ghost" id="ij">${ic('upload')}Importar copia</button><button class="btn ghost" id="ec">${ic('download')}Exportar lista (.csv)</button><button class="btn ghost" id="ecf">${ic('download')}Copia con contraseña</button><input id="jf" type="file" accept=".json,application/json" hidden></div></div>`;
+      <div class="row" style="margin-top:12px"><button class="btn ghost" id="cl17">Copias de este teléfono</button><button class="btn ghost" id="ej">${ic('download')}Exportar copia (.json)</button><button class="btn ghost" id="ij">${ic('upload')}Importar copia</button><button class="btn ghost" id="ec">${ic('download')}Exportar lista (.csv)</button><button class="btn ghost" id="ecf">${ic('download')}Copia con contraseña</button><input id="jf" type="file" accept=".json,application/json" hidden></div></div>`;
     $('#dvn', b)?.addEventListener('change', e => { cambiarNombre(e.target.value); toast('Nombre guardado'); });
-    $('#sy', b).onclick = openSync; $('#ej', b).onclick = exportJSON; $('#ec', b).onclick = exportCSV; $('#ij', b).onclick = () => $('#jf', b).click();
+    $('#sy', b).onclick = openSync; $('#cl17', b)?.addEventListener('click', async () => (await import('./tanda17c.js')).abrirCopias());
+    $('#ej', b).onclick = exportJSON; $('#ec', b).onclick = exportCSV; $('#ij', b).onclick = () => $('#jf', b).click();
     $('#ecf', b).onclick = () => {
       const o = openSheet(`<h3>Copia con contraseña</h3><div class="sub">Se guarda un archivo que solo se abre con esta contraseña. Si la olvidas, no hay forma de recuperarlo.</div><form class="form" id="cf" style="margin-top:12px"><label>Contraseña<input name="p" type="password" required minlength="6" autocomplete="new-password"></label><label>Repítela<input name="q" type="password" required minlength="6" autocomplete="new-password"></label><button class="btn" type="submit">Guardar copia</button></form>`);
       $('#cf', o).onsubmit = async e => { e.preventDefault(); const d = new FormData(e.target); if (d.get('p') !== d.get('q')) return toast('Las contraseñas no coinciden'); await exportCifrado(d.get('p')); closeSheet(); toast('Copia con contraseña lista'); };

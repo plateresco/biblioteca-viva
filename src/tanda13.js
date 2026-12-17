@@ -10,11 +10,12 @@ import { smart } from './smart.js';
 import { copia, restaurar } from './tanda12.js';
 import { resetSpineCache } from './spine.js';
 import { haptic } from './native.js';
+import { cabeEn } from './tanda17.js';
 
 /* ---------- Filtros que se suman (nota, género, formato) ---------- */
 export const filtros = () => P.fil || {};
-export const hayFiltro = () => { const f = filtros(); return !!(f.n || f.g || f.f || f.m); };
-export const filtroOk = b => { const f = filtros(); if (f.n && (b.rating || 0) < 4) return false; if (f.g && !(b.gen || []).includes(f.g)) return false; if (f.f && b.f !== f.f) return false; if (f.m && !(b.mom || []).includes(f.m)) return false; return true; };
+export const hayFiltro = () => { const f = filtros(); return !!(f.n || f.g || f.f || f.m || f.t); };
+export const filtroOk = b => { const f = filtros(); if (f.n && (b.rating || 0) < 4) return false; if (f.g && !(b.gen || []).includes(f.g)) return false; if (f.f && b.f !== f.f) return false; if (f.m && !(b.mom || []).includes(f.m)) return false; if (f.t && !cabeEn(b, +f.t)) return false; return true; };
 export const generos = () => { const m = new Map(); for (const b of S.books.filter(visible)) for (const g of b.gen || []) m.set(g, (m.get(g) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]); };
 export const momentosUsados = () => { const m = new Map(); for (const b of S.books.filter(visible)) for (const x of b.mom || []) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
 export const formatos = () => [...new Set(S.books.filter(visible).map(b => b.f).filter(Boolean))];

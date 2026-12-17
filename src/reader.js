@@ -171,7 +171,9 @@ export async function openReader(id, cfiTarget) {
   applyTheme(root.dataset.theme); applySize();
 
   /* ----- estado de lectura ----- */
-  if (b.s !== 'leyendo' && b.s !== 'leido') { const prev = b.s; await setStatus(b, 'leyendo'); if (prev === 'porleer') toast('Empezaste este libro: quedó en “Leyendo”'); }
+  if (b.muestra) toast('Es una muestra: no cuenta como lectura');
+  if (!b.lang) book.loaded?.metadata?.then(m => { const l = String(m?.language || '').slice(0, 2).toLowerCase(); if (l) { b.lang = l; persist(); } }).catch(() => { });
+  if (!b.muestra && b.s !== 'leyendo' && b.s !== 'leido') { const prev = b.s; await setStatus(b, 'leyendo'); if (prev === 'porleer') toast('Empezaste este libro: quedó en “Leyendo”'); }
   let ready = false, finishedAsked = b.s === 'leido', saveT;
   const persist = () => { clearTimeout(saveT); b.dev = { n: nombreDispositivo(), t: Date.now() }; saveT = setTimeout(() => persistBook(b), 600); };
   // Si lo leías en otro dispositivo hace poco, se avisa que se continúa desde ahí.
@@ -639,7 +641,7 @@ export async function openReader(id, cfiTarget) {
     if (prefs.rapido) { saveHL(lastColor); return; }
     const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
     bar = document.createElement('div'); bar.className = 'savebar sb14';
-    bar.innerHTML = `${Object.keys(COL).map(c => `<button class="hdotb" data-c="${c}" style="background:${COL[c]}" aria-label="Subrayar en ${c}"></button>`).join('')}<button class="defbtn" data-nota>${svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}Nota</button><button class="defbtn" data-cp>${svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>')}Copiar</button><span class="sep"></span><button class="defbtn" data-def>Definir</button><button class="defbtn" data-tr>Traducir</button><button class="defbtn" data-bus>Buscar</button>${hayAsistente() ? '<button class="defbtn" data-ia>Explicar</button>' : ''}${prefs.reac !== false ? `<div class="emorow">${['😢', '😂', '😮', '❤️', '🤔'].map(x => `<button class="emob" data-e="${x}" aria-label="Reacción ${x}">${x}</button>`).join('')}</div>` : ''}<input class="sbin" placeholder="Escribe tu nota y pulsa Enter" hidden>`;
+    bar.innerHTML = `${Object.keys(COL).map(c => `<button class="hdotb" data-c="${c}" style="background:${COL[c]}" aria-label="Subrayar en ${c}"></button>`).join('')}<button class="defbtn" data-nota>${svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}Nota</button><button class="defbtn" data-cp>${svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>')}Copiar</button><button class="defbtn" data-ci>Citar</button><span class="sep"></span><button class="defbtn" data-def>Definir</button><button class="defbtn" data-tr>Traducir</button><button class="defbtn" data-bus>Buscar</button>${hayAsistente() ? '<button class="defbtn" data-ia>Explicar</button>' : ''}${prefs.reac !== false ? `<div class="emorow">${['😢', '😂', '😮', '❤️', '🤔'].map(x => `<button class="emob" data-e="${x}" aria-label="Reacción ${x}">${x}</button>`).join('')}</div>` : ''}<input class="sbin" placeholder="Escribe tu nota y pulsa Enter" hidden>`;
     $('.vwrap', root).appendChild(bar);
     // junto al texto elegido (si no se puede calcular, queda abajo, centrada)
     try {
@@ -657,6 +659,7 @@ export async function openReader(id, cfiTarget) {
       if (e.target.closest('[data-ia]')) { let sec = ''; try { sec = contents.document.body.innerText || ''; } catch { } abrirAsistente(selText, sec, b); return; }
       if (e.target.closest('[data-def]')) { const pal = selText.split(/\s+/)[0]; import('./glosario.js').then(m => m.definir(pal, selText, b)); return; }
       if (e.target.closest('[data-nota]')) { clearTimeout(barT); inp.hidden = false; inp.focus(); return; }
+      if (e.target.closest('[data-ci]')) { const t = selText, pg = (b.r || 0) ? `, p. ${b.r}` : ''; hideSave(); (navigator.clipboard?.writeText(`«${t}»\n— ${b.a}, ${b.t}${pg}.`) || Promise.reject()).then(() => toast('Cita copiada con autor, libro y página'), () => toast('No se pudo copiar')); return; }
       if (e.target.closest('[data-cp]')) { const t = selText; hideSave(); (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Frase copiada'), () => toast('No se pudo copiar')); return; }
       if (e.target.closest('[data-bus]')) { const t = selText.slice(0, 60); hideSave(); if (panel.dataset.k === 'search' && !panel.hidden) hidePanel(); $('#rSearch', root).click(); const q = $('#q', root); if (q) { q.value = t; q.onkeydown({ key: 'Enter' }); } return; }
       const em = e.target.closest('[data-e]'); if (em) { saveHL(lastColor, null, em.dataset.e); return; }
@@ -854,11 +857,11 @@ export async function openReader(id, cfiTarget) {
   const timeT = setInterval(() => {
     if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
     if (prefs.honesto !== false && !tts.on && Date.now() - lastAct > 180000) { if (!enPausa) { enPausa = true; toast('Sesión en pausa: no cuenta el tiempo sin tocar la pantalla'); } return; }
-    acc += 5; bloqueOjos += 5; if (acc - flushed >= 20) { addTime(b.id, acc - flushed); flushed = acc; }
+    acc += 5; bloqueOjos += 5; if (acc - flushed >= 20) { if (!b.muestra) addTime(b.id, acc - flushed); flushed = acc; }
     if (prefs.ojos && bloqueOjos >= 1200) { bloqueOjos = 0; descansoOjos(); }
   }, 5000);
   function close() {
-    clearInterval(timeT); clearInterval(autoT); removeEventListener('resize', onRz); libroEst = null; try { fuenteURL && URL.revokeObjectURL(fuenteURL); } catch { } if (acc > flushed) addTime(b.id, acc - flushed);
+    clearInterval(timeT); clearInterval(autoT); removeEventListener('resize', onRz); libroEst = null; try { fuenteURL && URL.revokeObjectURL(fuenteURL); } catch { } if (acc > flushed && !b.muestra) addTime(b.id, acc - flushed);
     stopTTS(); hideSave(); clearTimeout(saveT); persistBook(b); delete window.__lecturaAccion; pararAmb(); clearInterval(calT); try { AN?.teclasVolumen && AN.teclasVolumen(false); AN?.pantallaEncendida && AN.pantallaEncendida(false); } catch { } delete window.__volumen; if (prefs.dnd && AN?.noMolestar) { try { AN.noMolestar(false); } catch { } }
     document.removeEventListener('keyup', onKey);
     try { book.destroy(); } catch { }
@@ -874,8 +877,10 @@ export async function openReader(id, cfiTarget) {
     const r = $('#resu', root); r.setAttribute('aria-hidden', 'false');
     r.innerHTML = `<div class="grip"></div><div class="rrow"><div class="ring14" style="--p:${pc}"><i>${pc}%</i></div><div><b>${pc >= 100 ? '¡Meta de hoy cumplida!' : 'Buen rato de lectura'}</b><div class="small">Meta de hoy: ${hoy} de ${meta} páginas</div></div></div>
       <div class="rstat"><div><b>${min} min</b><span>leyendo</span></div><div><b>${pg}</b><span>páginas</span></div>${pg > 0 && acc >= 120 ? `<div><b>${Math.round(pg * 275 / (acc / 60))}</b><span>palabras/min</span></div>` : ''}<div><b>${rac}</b><span>${rac === 1 ? 'día seguido' : 'días seguidos'}</span></div></div>
+      <div class="small" style="margin:6px 0 2px">¿Dónde leíste?</div><div class="rrow" id="lug17" style="gap:6px;flex-wrap:wrap">${['🏠 Casa', '🚌 Transporte', '☕ Café', '🛏 Cama', '🌳 Afuera'].map(x => `<button class="btn ghost" data-l="${x}" style="padding:4px 10px;flex:none">${x}</button>`).join('')}</div>
       <div class="rrow"><button class="btn g" data-s style="flex:1">Seguir leyendo</button><button class="btn" data-o style="flex:1">Salir</button></div>`;
     requestAnimationFrame(() => r.classList.add('on'));
+    r.querySelectorAll('#lug17 [data-l]').forEach(x => x.onclick = () => { clearTimeout(resuT); resuT = setTimeout(close, 9000); const k = x.dataset.l, l = S.meta.lugar = S.meta.lugar || {}; l[k] = (l[k] || 0) + Math.max(1, min); import('./state.js').then(m => m.saveMeta()); r.querySelectorAll('#lug17 [data-l]').forEach(y => y.setAttribute('aria-pressed', y === x)); toast('Anotado: ' + k); });
     r.querySelector('[data-s]').onclick = () => { clearTimeout(resuT); r.classList.remove('on'); r.setAttribute('aria-hidden', 'true'); };
     r.querySelector('[data-o]').onclick = () => { clearTimeout(resuT); close(); };
     resuT = setTimeout(close, 9000);

@@ -1,5 +1,6 @@
 import { activaEdicion } from './tanda13.js';
 import { fichaAutor, fichaExtra, enlazaFicha } from './ficha16.js';
+import { ficha17, enlaza17 } from './tanda17.js';
 import { copia, restaurar, duplicadoDe, avisarDuplicado, unirEn } from './tanda12.js';
 import { forma } from './formas.js';
 import { pl } from './plural.js';
@@ -52,8 +53,8 @@ export function openCover(id, { onClose, openReader } = {}) {
       ${S.meta.cols.length ? `<div class="rchips" id="cch">${S.meta.cols.map(c => `<button type="button" data-c="${c.id}" aria-pressed="${(b.cols || []).includes(c.id)}">${esc(c.n)}</button>`).join('')}</div>` : '<div class="small">Crea colecciones en Más → Colecciones y préstamos.</div>'}
       <label class="inl2">Serie o saga<input id="ser" value="${esc(b.series || '')}" placeholder="Ej. Saga Dune" maxlength="40"></label>
       ${S.meta.mode === 'manual' && S.meta.pisos.length ? `<label class="inl2">Piso<select id="pis">${S.meta.pisos.map(p => `<option value="${p.id}" ${b.piso === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></label>` : ''}</div>
-    ${fichaExtra(b)}`, { onClose });
-  activaEdicion(o, b); enlazaFicha(o, b);
+    ${fichaExtra(b)}${ficha17(b)}`, { onClose });
+  activaEdicion(o, b); enlazaFicha(o, b); enlaza17(o, b);
   $('#op', o)?.addEventListener('click', () => { closeSheet(); openReader(b.id); });
   $('#ed', o).addEventListener('click', () => { closeSheet(); openEdit(b.id); });
   $('#est', o).addEventListener('change', async e => { const antes = copia(b); await setStatus(b, e.target.value); toastAccion('Estado actualizado', 'Deshacer', async () => { await restaurar(b, antes); const sl = $('#sheet #est'); if (sl) sl.value = b.s; }); });

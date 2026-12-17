@@ -32,7 +32,7 @@ export async function importarArchivo(f, onProgress) {
   const igual = repetidoPorDatos(info);
   if (igual) { if (fh && !igual.fh) { igual.fh = fh; igual.fn = f.name; igual.fz = f.size; } return { estado: 'repetido', libro: igual }; }
   const col = info.cover ? await coverColors(info.cover, info.title) : fallbackColors(info.title);
-  const libro = await addBook({ t: info.title, a: info.author, p: info.pages, f: 'EPUB', cover: info.cover, syn: info.syn, hasFile: true, fh, fn: f.name, fz: f.size, ...col }, f);
+  const libro = await addBook({ t: info.title, a: info.author, p: info.pages, f: 'EPUB', cover: info.cover, syn: info.syn, hasFile: true, fh, fn: f.name, fz: f.size, ...(info.lang ? { lang: info.lang } : {}), ...col }, f);
   return { estado: 'nuevo', libro };
 }
 

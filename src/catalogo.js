@@ -31,7 +31,7 @@ export async function buscar(q, idioma) {
 
 const tengo = x => S.books.some(b => b.gutenberg === x.id || (norm(b.t) === norm(x.t)));
 
-export function abrirCatalogo() {
+export function abrirCatalogo(q0 = '') {
   if (!disponible()) { toast('El catálogo funciona en la app de Android.'); return; }
   let idioma = 'es', corre = 0;
   const o = openSheet(`<h3>Clásicos gratis</h3><div class="sub">Libros de dominio público de Project Gutenberg. Se bajan como EPUB y quedan en «Por leer».</div>
@@ -55,5 +55,6 @@ export function abrirCatalogo() {
   };
   $('#cqf', o).onsubmit = e => { e.preventDefault(); lista(); };
   $$('#ci [data-i]', o).forEach(c => c.onclick = () => { idioma = c.dataset.i; $$('#ci [data-i]', o).forEach(x => x.setAttribute('aria-pressed', x === c)); lista(); });
+  if (q0) $('#cq', o).value = q0;
   lista();
 }

@@ -32,6 +32,7 @@ export async function readEpub(file, onProgress = () => {}) {
       onProgress((i + 1) / items.length);
     }
     return {
+      lang: String(meta.language || '').slice(0, 2).toLowerCase(),
       title: (meta.title || file.name.replace(/\.epub$/i, '')).trim(),
       author: (meta.creator || 'Autor desconocido').trim(),
       cover,
