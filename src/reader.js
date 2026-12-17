@@ -910,7 +910,7 @@ export async function openReader(id, cfiTarget) {
   }
   $('#rBack', root).onclick = salir;
   $('#rOpt', root).onclick = () => { if (!panel.hidden) hidePanel(); L17.rapido(); };
-  L17 = L17m.iniciar({ root, b, book, rendition, tts, prefs, setPref, aqui, ofrecer, hidePanel, fmtMin, stopTTS, q: { getFsz: () => fsz, setFsz: n => { fsz = n; setPref('fsz', n); applySize(); guardaP(); }, applyTheme: t => { applyTheme(t); guardaP(); }, reestilo, aplicarMargen, aplicarBrillo, abrirOpt, FONTS, cont, recarga: () => { const c = b.cfi, id = b.id; close(); setTimeout(() => openReader(id, c), 250); } } });
+  L17 = L17m.iniciar({ root, b, book, rendition, tts, prefs, setPref, aqui, ofrecer, hidePanel, fmtMin, stopTTS, q: { getFsz: () => fsz, setFsz: n => { fsz = n; setPref('fsz', n); applySize(); guardaP(); }, applyTheme: t => { applyTheme(t); guardaP(); }, reestilo, aplicarMargen, aplicarBrillo, abrirOpt, FONTS, cont, cambia: id => { close(); setTimeout(() => openReader(id), 250); }, recarga: () => { const c = b.cfi, id = b.id; close(); setTimeout(() => openReader(id, c), 250); } } });
   if (!localStorage.getItem('bv-zonas18')) { localStorage.setItem('bv-zonas18', '1'); setTimeout(() => toast('Derecha: avanzar · Izquierda: volver · Arriba: menú · Abajo: avance'), 1800); }
   aplicaAuto();
   cur = { close };

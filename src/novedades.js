@@ -3,8 +3,9 @@ import { $, esc, openSheet } from './ui.js';
 
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { } return null; };
 
-export const BUILD = 36;
+export const BUILD = 37;
 export const CAMBIOS = [
+  { v: 37, t: 'Dos ayudas más en el lector', l: [['NUEVO', 'En el menú ⋯: «Cambiar a otro libro abierto» para saltar entre tus lecturas sin volver a la biblioteca.'], ['NUEVO', 'En el menú ⋯: «Encontrar mi tamaño de letra», con cinco muestras para elegir la que se lea sin esfuerzo.']] },
   { v: 36, t: 'Toques corregidos', l: [['ARREGLO', 'Los toques contaban casi siempre como «volver»: ahora cada zona responde donde tocas.'], ['NUEVO', 'Derecha (70 %) avanza, izquierda (30 %) vuelve, tocar arriba abre la cabecera con Aa y tocar abajo muestra el avance. En Comodidad → Zonas de toque puedes elegir zurdo, tercios o personalizar.']] },
   { v: 35, t: 'Toques más naturales y ajustes a mano', l: [['NUEVO', 'Toques: un tercio izquierdo vuelve, un tercio derecho avanza y el centro muestra el menú. Ya no hay franjas arriba y abajo que estorben (siguen en «Personalizada»).'], ['NUEVO', 'El botón Aa abre ajustes rápidos: tamaño de letra, fondo, tipografía, interlineado, márgenes, modo (páginas o desplazar) y brillo. «Más ajustes» abre el panel completo.'], ['ARREGLO', 'La barra negra de arriba en el lector: el texto ahora usa toda la pantalla, también detrás de la cámara (Android).']] },
   { v: 34, t: 'El lector, más completo', l: [['NUEVO', 'En el menú ⋯ del lector: abrir en un punto al azar (con «Volver»), solo lo subrayado, tus preguntas abiertas, la página del papel y ponerles nombre a los colores.'], ['NUEVO', 'Al seleccionar texto: «Saber más» (Wikipedia) y «Pregunta». El índice muestra cuánto dura cada capítulo y los marcadores pueden llevar nombre.'], ['NUEVO', 'Libros de derecha a izquierda con los toques invertidos, la voz sigue el idioma del libro y 🔊 en el glosario para oír la pronunciación.'], ['NUEVO', 'En Comodidad: lectura fácil, buscar sin spoilers, sacudir para pausar la voz y oscurecer despacio al dormir.']] },

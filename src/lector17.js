@@ -3,7 +3,7 @@
 import { S, saveBook } from './state.js';
 import { $, $$, esc, toast, openSheet, closeSheet } from './ui.js';
 
-export const ITEMS = [['l17azar', 'Abrir en un punto al azar'], ['l17sub', 'Solo lo subrayado'], ['l17preg', 'Mis preguntas abiertas'], ['l17papel', 'Página del papel'], ['l17cnom', 'Ponerle nombre a los colores'], ['l17fac', 'Lectura fácil (activar o quitar)']];
+export const ITEMS = [['l17libros', 'Cambiar a otro libro abierto'], ['l17tam', 'Encontrar mi tamaño de letra'], ['l17azar', 'Abrir en un punto al azar'], ['l17sub', 'Solo lo subrayado'], ['l17preg', 'Mis preguntas abiertas'], ['l17papel', 'Página del papel'], ['l17cnom', 'Ponerle nombre a los colores'], ['l17fac', 'Lectura fácil (activar o quitar)']];
 const COLS = { amarillo: '#F2C94C', verde: '#7BC47F', azul: '#7FB2F0', rosa: '#F29AB8' };
 
 export const esRtl = (book, rendition) => { try { return (rendition.settings?.direction || book.packaging?.metadata?.direction || book.package?.metadata?.direction) === 'rtl'; } catch { return false; } };
@@ -72,6 +72,16 @@ export function iniciar(c) {
   };
 
   const acciones = {
+    l17libros() {
+      const l = S.books.filter(x => x.id !== b.id && x.hasFile && x.f !== 'Audio' && (x.s === 'leyendo' || x.abierto)).sort((x, y) => (y.abierto || 0) - (x.abierto || 0)).slice(0, 8);
+      const o = openSheet(`<h3>Cambiar de libro</h3><div class="sub">Tu avance en «${esc(b.t)}» ya queda guardado.</div><div style="display:grid;gap:6px;margin-top:12px;max-height:60vh;overflow:auto">${l.map(x => `<button data-id="${x.id}" class="rowi" style="text-align:left;border:0;border-radius:12px;padding:10px 12px;background:rgba(127,127,127,.16);color:inherit"><b>${esc(x.t)}</b><div class="small" style="opacity:.7">${esc(x.a || '')} · ${Math.round((x.progress || 0) * 100)} %</div></button>`).join('') || '<div class="sub">No hay otros libros abiertos con archivo.</div>'}</div><div class="row" style="margin-top:12px"><button class="btn ghost" data-x>Cerrar</button></div>`);
+      $$('[data-id]', o).forEach(x => x.onclick = () => { closeSheet(); c.q.cambia(+x.dataset.id); });
+    },
+    l17tam() {
+      const tams = [90, 110, 130, 150, 170], txt = 'En un lugar de la Mancha, de cuyo nombre no quiero acordarme, no ha mucho tiempo que vivía un hidalgo de los de lanza en astillero.';
+      const o = openSheet(`<h3>Encuentra tu tamaño de letra</h3><div class="sub">Lee las cinco muestras sosteniendo el teléfono como cuando lees. Toca la que se lea sin esfuerzo.</div><div style="display:grid;gap:8px;margin-top:12px;max-height:62vh;overflow:auto">${tams.map(t => `<button data-t="${t}" style="text-align:left;border:2px solid ${c.q.getFsz() === t ? 'var(--accent,#2E8B7A)' : 'transparent'};border-radius:12px;padding:10px 12px;background:rgba(127,127,127,.16);color:inherit;font:${t / 100 * 15}px/1.5 Georgia,serif">${txt}<div style="font:11px system-ui;opacity:.6;margin-top:4px">${t} %</div></button>`).join('')}</div><div class="row" style="margin-top:12px"><button class="btn ghost" data-x>Cancelar</button></div>`);
+      $$('[data-t]', o).forEach(x => x.onclick = () => { c.q.setFsz(+x.dataset.t); closeSheet(); toast(`Letra al ${x.dataset.t} %: si no te convence, ajústala con Aa`); });
+    },
     l17azar() {
       if (!book.locations.length()) return toast('Espera a que el libro termine de prepararse');
       const o = aqui(), p = .05 + Math.random() * .9, cfi = book.locations.cfiFromPercentage(p);
