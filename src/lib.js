@@ -1,7 +1,7 @@
 import { forma } from './formas.js';
 import { cuerpo16, esVista16, VISTAS16 } from './vistas16.js';
 import { enSeleccion, alternarSel, entrarSeleccion, iniciarPulsacion, repintarSel, buscarLibros } from './tanda12.js';
-import { filtroOk, hayFiltro, filtros, generos, formatos, guardarComoColeccion, resalta, filaRecientes, conDeshacerOrden, iniciarTirar } from './tanda13.js';
+import { momentosUsados, filtroOk, hayFiltro, filtros, generos, formatos, guardarComoColeccion, resalta, filaRecientes, conDeshacerOrden, iniciarTirar } from './tanda13.js';
 import { pl } from './plural.js';
 import { setStatus } from './state.js';
 import { S, ST, cnt, byId, moveBook, moveToIndex, spineGeom, saveMeta, startManual, arrange, removePiso, reorderPisos, newId, pisoOf } from './state.js';
@@ -132,6 +132,7 @@ export function drawLib(ctx) {
       ${view === 'shelf' ? `<div class="lbl" style="margin-top:14px">Pisos</div><div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-pm="auto" aria-pressed="${S.meta.mode !== 'manual'}">Automático</button><button class="chip" data-pm="manual" aria-pressed="${S.meta.mode === 'manual'}">Manual</button></div>` : ''}
       ${cols.length || S.books.some(b => b.loan) ? `<div class="lbl" style="margin-top:14px">Colección</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="chip" data-c="" aria-pressed="${u.col === null}">Todas</button>${cols.map(c => `<button class="chip" data-c="${c.id}" aria-pressed="${u.col === c.id}">${esc(c.n)}</button>`).join('')}${S.books.some(b => b.loan) ? `<button class="chip" data-c="_loan" aria-pressed="${u.col === '_loan'}">Prestados</button>` : ''}</div>` : ''}
       <div class="lbl" style="margin-top:14px">Filtrar</div><div class="row" id="filsel" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="chip" data-fk="n" aria-pressed="${!!filtros().n}">★ 4 o más</button>${generos().map(g => `<button class="chip" data-fk="g" data-v="${esc(g)}" aria-pressed="${filtros().g === g}">${esc(g)}</button>`).join('')}${formatos().map(f2 => `<button class="chip" data-fk="f" data-v="${esc(f2)}" aria-pressed="${filtros().f === f2}">${esc(f2)}</button>`).join('')}</div>
+      ${momentosUsados().length ? `<div class="lbl" style="margin-top:14px">Para qué momento</div><div class="row" id="momsel" style="gap:6px;margin-top:6px;flex-wrap:wrap">${momentosUsados().map(m => `<button class="chip" data-fk="m" data-v="${esc(m)}" aria-pressed="${filtros().m === m}">${esc(m)}</button>`).join('')}</div>` : ''}
       <div class="row" style="margin-top:8px"><button class="chip" id="fgc" ${hayFiltro() || f !== 'todos' ? '' : 'hidden'}>＋ Guardar como colección inteligente</button></div>
       <div class="lbl" style="margin-top:14px">Libros recientes</div><div class="row" style="margin-top:6px"><button class="chip" id="recb" aria-pressed="${P.recientes !== false}">Mostrar «Abiertos hace poco» arriba</button></div>
       ${view !== 'shelf' ? `<div class="lbl" style="margin-top:14px">Tamaño</div><div class="row" id="dnsel" style="gap:6px;margin-top:6px">${[['c', 'Compacta'], ['n', 'Cómoda'], ['g', 'Grande']].map(([k, n]) => `<button class="chip" data-dn="${k}" aria-pressed="${(P.tam || 'n') === k}">${n}</button>`).join('')}</div>` : ''}

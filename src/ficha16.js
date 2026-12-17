@@ -2,6 +2,8 @@
 // reseña por aspectos, relecturas, regalo, emociones y resumen por capítulo.
 import { S, saveBook, saveMeta, setStatus, today, fd } from './state.js';
 import { $, $$, esc, toast } from './ui.js';
+import { imgTarjeta, shareImage } from './share.js';
+import { mezcla } from './lector16.js';
 import { autorPrincipal, abrirAutor, bandera } from './autodatos.js';
 
 export const MOMENTOS = ['✈ Viaje', '🌙 Antes de dormir', '😢 Para llorar', '🧠 Para aprender', '☕ Ligero'];
@@ -47,7 +49,8 @@ export function fichaExtra(b) {
       <label class="inl2">Para regalar<span class="row" style="gap:6px;flex-wrap:nowrap"><input id="rgp16" value="${esc(b.regalo?.para || '')}" maxlength="30" placeholder="¿A quién?" style="flex:1;min-width:0"><input id="rgf16" type="date" value="${b.regalo?.fecha || ''}" style="flex:none"></span></label></div>
     ${Object.keys(emo).length ? `<div class="rvbox f16"><h4>Lo que sentiste</h4><div class="emo16">${Object.entries(emo).map(([e, n]) => `<span>${e} ${n}</span>`).join('')}</div></div>` : ''}
     ${(b.resu || []).length ? `<div class="rvbox f16"><h4>Resumen por capítulo <span class="small">(tuyo)</span></h4>${b.resu.map(r => `<div class="res16"><b>${esc(r.cap || '')}</b> ${esc(r.t)}</div>`).join('')}</div>` : ''}
-    ${lecs.length || b.s === 'leido' ? `<div class="rvbox f16"><h4>${lecs.length ? `${lecs.length + 1} lecturas` : 'Relecturas'}</h4>${lecs.map(l => `<div class="lec16"><span>${l.en ? fd(l.en) : '—'}</span><span>${l.rating ? '★'.repeat(l.rating) : ''}</span></div>`).join('')}${lecs.length ? `<div class="lec16"><span>${b.en ? fd(b.en) : 'Ahora'}</span><span>${b.rating ? '★'.repeat(b.rating) : ''}</span></div>` : ''}${b.s === 'leido' ? '<button class="btn ghost" id="rel16" type="button" style="margin-top:6px">↻ Volver a leerlo</button>' : ''}</div>` : ''}`;
+    ${lecs.length || b.s === 'leido' ? `<div class="rvbox f16"><h4>${lecs.length ? `${lecs.length + 1} lecturas` : 'Relecturas'}</h4>${lecs.map(l => `<div class="lec16"><span>${l.en ? fd(l.en) : '—'}</span><span>${l.rating ? '★'.repeat(l.rating) : ''}</span></div>`).join('')}${lecs.length ? `<div class="lec16"><span>${b.en ? fd(b.en) : 'Ahora'}</span><span>${b.rating ? '★'.repeat(b.rating) : ''}</span></div>` : ''}${b.s === 'leido' ? '<button class="btn ghost" id="rel16" type="button" style="margin-top:6px">↻ Volver a leerlo</button>' : ''}</div>` : ''}
+    <div class="rvbox f16"><h4>Compartir</h4><button class="btn ghost" id="tar16" type="button">Crear tarjeta para compartir</button><div class="small">Una imagen con el libro, tu nota y tu frase favorita.</div></div>`;
 }
 
 export function enlazaFicha(o, b) {
@@ -68,6 +71,15 @@ export function enlazaFicha(o, b) {
   $('#pre16', o)?.addEventListener('change', async e => { const v = Math.max(0, Math.round(+e.target.value || 0)); if (v) b.precio = v; else delete b.precio; await saveBook(b); });
   const rg = async () => { const para = $('#rgp16', o).value.trim(), fecha = $('#rgf16', o).value; if (para) b.regalo = { para, fecha }; else delete b.regalo; await saveBook(b); };
   $('#rgp16', o)?.addEventListener('change', rg); $('#rgf16', o)?.addEventListener('change', rg);
+  $('#tar16', o)?.addEventListener('click', async () => {
+    const hex = /^#[0-9a-f]{6}$/i.test(b.c1 || '') ? b.c1 : '#2b3a42';
+    const frase = S.notes.filter(n => n.bookId === b.id && (n.text || '').length > 10).sort((x, y) => (y.comment ? 1 : 0) - (x.comment ? 1 : 0))[0];
+    const partes = [b.a, b.rating ? '★'.repeat(b.rating) : '', (b.mom || [])[0]].filter(Boolean).join(' · ');
+    const p = frase ? `${partes}\n«${frase.text.slice(0, 140)}»` : partes;
+    toast('Creando la tarjeta…');
+    const blob = await imgTarjeta({ k: b.s === 'leido' ? 'Lo leí' : 'Mi lectura', g: [mezcla(hex, '#000000', .55), hex], big: b.t.length > 22 ? b.t.slice(0, 21) + '…' : b.t, p: p.replace(/\n/g, '  ') });
+    await shareImage(blob, `${b.t.slice(0, 30)}.png`, `${b.t} · ${b.a}`);
+  });
   $('#rel16', o)?.addEventListener('click', async () => {
     (b.lec = b.lec || []).push({ st: b.st, en: b.en, rating: b.rating || 0 });
     b.st = null; b.en = null; b.r = 0; b.progress = 0; b.cfi = null; b.rating = 0; await setStatus(b, 'leyendo'); toast('Empezaste una nueva lectura; la anterior quedó guardada');

@@ -12,6 +12,7 @@ export function cumple(b, r) {
   if (r.pmax && (b.p || 0) > r.pmax) return false;
   if (r.pmin && (b.p || 0) < r.pmin) return false;
   if (r.formato && b.f !== r.formato) return false;
+  if (r.momento && !(b.mom || []).includes(r.momento)) return false;
   if (r.autor && !norm(b.a).includes(norm(r.autor))) return false;
   if (r.genero && !(b.gen || []).some(g => norm(g).includes(norm(r.genero)))) return false;
   if (r.estrellas && (b.rating || 0) < r.estrellas) return false;

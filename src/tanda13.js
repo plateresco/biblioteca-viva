@@ -13,18 +13,19 @@ import { haptic } from './native.js';
 
 /* ---------- Filtros que se suman (nota, género, formato) ---------- */
 export const filtros = () => P.fil || {};
-export const hayFiltro = () => { const f = filtros(); return !!(f.n || f.g || f.f); };
-export const filtroOk = b => { const f = filtros(); if (f.n && (b.rating || 0) < 4) return false; if (f.g && !(b.gen || []).includes(f.g)) return false; if (f.f && b.f !== f.f) return false; return true; };
+export const hayFiltro = () => { const f = filtros(); return !!(f.n || f.g || f.f || f.m); };
+export const filtroOk = b => { const f = filtros(); if (f.n && (b.rating || 0) < 4) return false; if (f.g && !(b.gen || []).includes(f.g)) return false; if (f.f && b.f !== f.f) return false; if (f.m && !(b.mom || []).includes(f.m)) return false; return true; };
 export const generos = () => { const m = new Map(); for (const b of S.books.filter(visible)) for (const g of b.gen || []) m.set(g, (m.get(g) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]); };
+export const momentosUsados = () => { const m = new Map(); for (const b of S.books.filter(visible)) for (const x of b.mom || []) m.set(x, (m.get(x) || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]).map(x => x[0]); };
 export const formatos = () => [...new Set(S.books.filter(visible).map(b => b.f).filter(Boolean))];
 // La combinación activa, como colección inteligente con nombre.
 export function guardarComoColeccion(estado) {
   const f = filtros(), r = { estado: estado && estado !== 'todos' ? estado : 'todos' };
-  if (f.n) r.estrellas = 4; if (f.g) r.genero = f.g; if (f.f) r.formato = f.f;
+  if (f.n) r.estrellas = 4; if (f.g) r.genero = f.g; if (f.f) r.formato = f.f; if (f.m) r.momento = f.m;
   const o = openSheet(`<h3>Guardar como colección</h3><div class="sub">Los libros que cumplan esto entrarán solos.</div><form class="form" id="cf" style="margin-top:12px"><label>Nombre<input name="n" required maxlength="40" placeholder="Ej.: Ficción que recomiendo" value="${esc(nombreSugerido(r))}"></label><div class="row"><button class="btn" type="submit">Crear colección</button></div></form>`);
   $('#cf', o).onsubmit = async e => { e.preventDefault(); smart().push({ id: newId(), n: new FormData(e.target).get('n').trim(), r }); await saveMeta(); closeSheet(); toast('Colección inteligente creada'); };
 }
-const nombreSugerido = r => [r.estrellas ? '★ 4 o más' : '', r.genero || '', r.formato || '', r.estado !== 'todos' ? ST[r.estado]?.n : ''].filter(Boolean).join(' · ');
+const nombreSugerido = r => [r.estrellas ? '★ 4 o más' : '', r.genero || '', r.formato || '', r.momento || '', r.estado !== 'todos' ? ST[r.estado]?.n : ''].filter(Boolean).join(' · ');
 
 /* ---------- Buscar dentro de la biblioteca ---------- */
 export const resalta = (texto, q) => {
