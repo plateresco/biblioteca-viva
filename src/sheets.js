@@ -1,4 +1,5 @@
 import { activaEdicion } from './tanda13.js';
+import { fichaAutor, fichaExtra, enlazaFicha } from './ficha16.js';
 import { copia, restaurar, duplicadoDe, avisarDuplicado, unirEn } from './tanda12.js';
 import { forma } from './formas.js';
 import { pl } from './plural.js';
@@ -40,6 +41,7 @@ export function openCover(id, { onClose, openReader } = {}) {
       <div style="margin-top:10px"><select id="est" aria-label="Estado">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === b.s ? 'selected' : ''}>${v.n}</option>`).join('')}</select></div></div></div>
     <dl class="kv"><dt>Formato</dt><dd>${esc(b.f)}</dd><dt>Páginas</dt><dd>${b.r || 0} de <span class="ed" data-f="p" title="Toca para corregir">${b.p}</span>${b.hasFile ? ' (estimadas)' : ''}</dd>
       ${b.st ? `<dt>Empezó</dt><dd>${fd(b.st)}</dd>` : ''}${b.en && b.s === 'leido' ? `<dt>Terminó</dt><dd>${fd(b.en)}</dd>` : ''}${b.en && b.s === 'abandonado' ? `<dt>Lo dejó</dt><dd>${fd(b.en)}</dd>` : ''}${b.loan ? `<dt>Prestado a</dt><dd>${esc(b.loan.to)}</dd>` : ''}</dl>
+    ${fichaAutor(b)}
     <div class="pbar" style="margin:12px 0 16px"><i style="width:${pct}%"></i></div>
     ${canRead ? '' : `<div class="form" style="margin:0 0 14px"><label>¿Hasta qué página llegaste?<div class="row" style="flex-wrap:nowrap"><input id="pg" type="number" min="0" max="${b.p}" value="${b.r || 0}" inputmode="numeric"><button class="btn" id="savepg" style="flex:none">Guardar</button></div></label></div>`}
     <div class="row" style="margin-bottom:16px">${canRead ? `<button class="btn" id="op">${ic('book')}${b.progress > 0 && b.s !== 'leido' ? 'Continuar leyendo' : 'Abrir en el lector'}</button>` : ''}<button class="btn ghost" id="ed">${ic('edit')}Editar</button></div>
@@ -49,8 +51,9 @@ export function openCover(id, { onClose, openReader } = {}) {
     <div class="rvbox"><h4>Colecciones y serie</h4>
       ${S.meta.cols.length ? `<div class="rchips" id="cch">${S.meta.cols.map(c => `<button type="button" data-c="${c.id}" aria-pressed="${(b.cols || []).includes(c.id)}">${esc(c.n)}</button>`).join('')}</div>` : '<div class="small">Crea colecciones en Más → Colecciones y préstamos.</div>'}
       <label class="inl2">Serie o saga<input id="ser" value="${esc(b.series || '')}" placeholder="Ej. Saga Dune" maxlength="40"></label>
-      ${S.meta.mode === 'manual' && S.meta.pisos.length ? `<label class="inl2">Piso<select id="pis">${S.meta.pisos.map(p => `<option value="${p.id}" ${b.piso === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></label>` : ''}</div>`, { onClose });
-  activaEdicion(o, b);
+      ${S.meta.mode === 'manual' && S.meta.pisos.length ? `<label class="inl2">Piso<select id="pis">${S.meta.pisos.map(p => `<option value="${p.id}" ${b.piso === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></label>` : ''}</div>
+    ${fichaExtra(b)}`, { onClose });
+  activaEdicion(o, b); enlazaFicha(o, b);
   $('#op', o)?.addEventListener('click', () => { closeSheet(); openReader(b.id); });
   $('#ed', o).addEventListener('click', () => { closeSheet(); openEdit(b.id); });
   $('#est', o).addEventListener('change', async e => { const antes = copia(b); await setStatus(b, e.target.value); toastAccion('Estado actualizado', 'Deshacer', async () => { await restaurar(b, antes); const sl = $('#sheet #est'); if (sl) sl.value = b.s; }); });

@@ -1,4 +1,5 @@
 import { forma } from './formas.js';
+import { cuerpo16, esVista16, VISTAS16 } from './vistas16.js';
 import { enSeleccion, alternarSel, entrarSeleccion, iniciarPulsacion, repintarSel, buscarLibros } from './tanda12.js';
 import { filtroOk, hayFiltro, filtros, generos, formatos, guardarComoColeccion, resalta, filaRecientes, conDeshacerOrden, iniciarTirar } from './tanda13.js';
 import { pl } from './plural.js';
@@ -72,6 +73,7 @@ export function drawLib(ctx) {
   const armaCuerpo = () => {
   let body = '';
   if (!S.books.length) body = `<div class="welcome">${ilustVacia()}<h3>Tu estantería está vacía</h3>Agrega tu primer libro en EPUB, con el ISBN de un libro de papel o desde un archivo CSV.</div>`;
+  else if (esVista16(view)) body = cuerpo16(view, lista(), u);
   else if (view === 'shelf' && !manual) {
     body = packRows(lista(), avail).map(r => `<div class="shelfrow"><div class="shelf ${u.reorder ? 'reorder' : ''}">${conSeries(r, b => spineHTML(b))}<i class="bookend"></i></div><div class="board"></div></div>`).join('');
   } else if (view === 'shelf') {
@@ -125,7 +127,7 @@ export function drawLib(ctx) {
   });
   $('#flt', v)?.addEventListener('click', () => {
     const o = openSheet(`<h3>Filtros y orden</h3><div class="sub">Cambia cómo se ven y se ordenan tus libros.</div>
-      <div class="lbl" style="margin-top:14px">Vista</div><div class="row" id="vwsel" style="gap:6px;margin-top:6px">${[['shelf', 'Estantería'], ['grid', 'Portadas'], ['list', 'Lista']].map(([k, n]) => `<button class="chip" data-v="${k}" aria-pressed="${view === k}">${n}</button>`).join('')}</div>
+      <div class="lbl" style="margin-top:14px">Vista</div><div class="row" id="vwsel" style="gap:6px;margin-top:6px">${[['shelf', 'Estantería'], ['grid', 'Portadas'], ['list', 'Lista'], ...VISTAS16].map(([k, n]) => `<button class="chip" data-v="${k}" aria-pressed="${view === k}">${n}</button>`).join('')}</div>
       <div class="lbl" style="margin-top:14px">Orden</div><div class="row" id="ordseg" style="gap:6px;margin-top:6px">${ORDENES.map(([k, n]) => `<button class="chip" data-o="${k}" aria-pressed="${(P.sort || 'orden') === k}">${n}</button>`).join('')}</div>
       ${view === 'shelf' ? `<div class="lbl" style="margin-top:14px">Pisos</div><div class="row" style="gap:6px;margin-top:6px"><button class="chip" data-pm="auto" aria-pressed="${S.meta.mode !== 'manual'}">Automático</button><button class="chip" data-pm="manual" aria-pressed="${S.meta.mode === 'manual'}">Manual</button></div>` : ''}
       ${cols.length || S.books.some(b => b.loan) ? `<div class="lbl" style="margin-top:14px">Colección</div><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="chip" data-c="" aria-pressed="${u.col === null}">Todas</button>${cols.map(c => `<button class="chip" data-c="${c.id}" aria-pressed="${u.col === c.id}">${esc(c.n)}</button>`).join('')}${S.books.some(b => b.loan) ? `<button class="chip" data-c="_loan" aria-pressed="${u.col === '_loan'}">Prestados</button>` : ''}</div>` : ''}
@@ -171,9 +173,10 @@ export function drawLib(ctx) {
     }
     if (isWide()) selectBook(id, ctx);
     else if (el.classList.contains('spine')) openScene(id, el, ctx);
+    else if (el.classList.contains('v16')) openCover(id, { openReader: ctx.openReader });
     else viajar(el.querySelector('.cv, .lc'), () => openCover(id, { openReader: ctx.openReader }));
   };
-  const enlaza = () => $$('.spine, .btile, .lrow', v).forEach(e => { e.onclick = () => open(+e.dataset.id, e); e.ondblclick = () => { if (isWide() && e.classList.contains('spine')) openScene(+e.dataset.id, e, ctx); }; });
+  const enlaza = () => { $$('[data-ts]', v).forEach(h => h.onclick = () => { const t = u.ts || { k: 't', d: 1 }; u.ts = { k: h.dataset.ts, d: t.k === h.dataset.ts ? -t.d : 1 }; drawLib(ctx); }); $$('[data-pais]', v).forEach(h => h.onclick = () => { u.pais = h.dataset.pais; drawLib(ctx); }); $$('.spine, .btile, .lrow, .v16', v).forEach(e => { e.onclick = () => open(+e.dataset.id, e); e.ondblclick = () => { if (isWide() && e.classList.contains('spine')) openScene(+e.dataset.id, e, ctx); }; }); };
   const enlazaRec = () => $$('#lrec .rec', v).forEach(r => r.onclick = () => { const b = byId(+r.dataset.id); if (!b) return; b.hasFile ? ctx.openReader(b.id) : ctx.openSheet(b.id); });
   enlaza(); enlazaRec();
   $('#selv', v)?.addEventListener('click', () => { entrarSeleccion(null); toast('Toca los libros que quieras'); });

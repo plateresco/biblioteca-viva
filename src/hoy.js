@@ -14,6 +14,7 @@ import { unAnioAtras } from './recuerdos.js';
 import { abrirFoco, enCurso, sesiones } from './foco.js';
 import { RETOS, retosActivos, cfgReto } from './retos.js';
 import { acentoLibro } from './diseno.js';
+import { extrasHoy } from './hoy16.js';
 
 // Sesión de lectura manual (para libros de papel o audiolibros; con EPUB el lector mide el tiempo solo)
 const sess = { running: false, sec: 0, pages: 0, bookId: null, iv: null, show: false };
@@ -38,7 +39,7 @@ function ordenarHoy(v) {
 // Deja a la vista el libro, la meta y la semana; las demás tarjetas quedan bajo «Más de hoy» (se recuerda si lo dejaste abierto).
 function plegarHoy(v) {
   const cont = v.querySelector('.hoy'); if (!cont) return;
-  const resto = [...cont.children].filter(c => c.classList.contains('card') && !c.hidden && !c.matches('.cont, .metac, .semc, .sessc'));
+  const resto = [...cont.children].filter(c => c.classList.contains('card') && !c.hidden && !c.matches('.cont, .metac, .semc, .sessc, .nov16, .meta16, .reg16'));
   if (resto.length < 2) return;
   let abierto = false; try { abierto = localStorage.getItem('bv-hoymas') === '1'; } catch { }
   const nombres = resto.map(c => c.querySelector('h3')?.textContent.trim().replace(/^Ritmo para terminar.*/, 'Ritmo')).filter(Boolean).slice(0, 3).join(' · ');
@@ -97,6 +98,7 @@ export function drawHoy(ctx) {
   $$('.stp', v).forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === 'add') ctx.add(); else if (a === 'isbn') ctx.add('isbn'); else import('./more.js').then(m => { m.openMore('importar'); ctx.go('more'); }); });
   $('#fo', v)?.addEventListener('click', abrirFoco);
   pintarSig(v, ctx, sugs);
+  extrasHoy(v, ctx, () => drawHoy(ctx));
   ordenarHoy(v); iniciarTirar(v);
   plegarHoy(v);
   const alSesion = () => setTimeout(() => $('.sessc', $('#v-hoy'))?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }), 80);

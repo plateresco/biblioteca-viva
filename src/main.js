@@ -179,6 +179,7 @@ window.__abrirArchivo = async (url, nombre) => {
   } catch { console.error('abrirArchivo'); }
 };
 if (window.AndroidApp) setTimeout(avisarSiHay, 4000);
+import('./autodatos.js').then(m => { m.iniciarAutodatos(); setTimeout(() => m.revisarNovedades().catch(() => { }), 9000); });
 setTimeout(() => import('./novedades.js').then(m => m.avisarNovedades()), 2500);
 setTimeout(() => import('./tanda9.js').then(m => m.tour(false)), 1800);
 if (window.AndroidApp) setTimeout(() => import('./tanda5.js').then(m => m.aplicarFondoDiario()), 6000);
