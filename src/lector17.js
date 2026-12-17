@@ -35,6 +35,42 @@ export function iniciar(c) {
   const facil = () => { try { const on = !!prefs.facil; rendition.themes.override('letter-spacing', on ? '.05em' : 'normal'); rendition.themes.override('word-spacing', on ? '.18em' : 'normal'); } catch { } };
   if (prefs.facil) setTimeout(facil, 600);
 
+  /* ---- ajustes rápidos (botón Aa): un solo lugar para letra, fondo, espacio, modo y brillo ---- */
+  let rq = null;
+  const cierraRq = () => { rq?.remove(); rq = null; };
+  const rapido = () => {
+    if (rq) return cierraRq();
+    const q = c.q, f = prefs.font || 'kindle', th = root.dataset.theme, lh = prefs.lh || 16, mar = prefs.mar ?? 14, br = Math.round((1 - (prefs.dim || 0) / .75 * .8) * 100);
+    const seg = (k, items, cur) => `<div class="rq-seg">${items.map(([v, n, st]) => `<button type="button" data-${k}="${v}" aria-pressed="${String(cur) === String(v)}" ${st ? `style="${st}"` : ''}>${n}</button>`).join('')}</div>`;
+    const TEMAS = [['paper', 'Papel', '#F1ECE0;color:#26221B'], ['sepia', 'Sepia', '#E6D8B8;color:#3B2E17'], ['night', 'Noche', '#12181B;color:#D7DBD6'], ['warm', 'Cálida', '#1d1712;color:#e8d3b0']];
+    rq = document.createElement('div'); rq.className = 'rq17'; rq.setAttribute('role', 'dialog'); rq.setAttribute('aria-label', 'Ajustes de lectura');
+    rq.innerHTML = `<div class="rq-h"><b>Ajustes de lectura</b><button type="button" class="iconbtn" data-cerrar aria-label="Cerrar">✕</button></div>
+      <div class="rq-r"><span>Letra</span><div class="rq-sz"><button type="button" data-sz="-10" aria-label="Letra más chica">A−</button><b id="rq-fsz">${q.getFsz()} %</b><button type="button" data-sz="10" aria-label="Letra más grande">A+</button></div></div>
+      <div class="rq-r"><span>Fondo</span><div class="rq-seg">${TEMAS.map(([v, n, st]) => `<button type="button" data-th2="${v}" aria-pressed="${th === v}" style="background:${st}">${n}</button>`).join('')}</div></div>
+      <div class="rq-r"><span>Tipografía</span>${seg('fo', [['kindle', 'Literata'], ['serif', 'Serif'], ['sans', 'Sans'], ['libro', 'Del libro']], f)}</div>
+      <div class="rq-r"><span>Interlineado</span>${seg('lh2', [[13, 'Junto'], [16, 'Normal'], [20, 'Amplio']], lh <= 14 ? 13 : lh >= 18 ? 20 : 16)}</div>
+      <div class="rq-r"><span>Márgenes</span>${seg('mg2', [[4, 'Estrechos'], [14, 'Medios'], [30, 'Anchos']], mar <= 8 ? 4 : mar >= 22 ? 30 : 14)}</div>
+      <div class="rq-r"><span>Modo</span>${seg('md', [['pag', 'Páginas'], ['cont', 'Desplazar']], q.cont ? 'cont' : 'pag')}</div>
+      <div class="rq-r"><span>Brillo</span><input type="range" id="rq-br" min="20" max="100" value="${br}" aria-label="Brillo"></div>
+      <button type="button" class="rq-mas" data-mas>Más ajustes: voz, comodidad, gestos…</button>`;
+    root.appendChild(rq);
+    rq.onclick = e => {
+      const t = e.target.closest('button'); if (!t) return;
+      const press = k => $$(`[data-${k}]`, rq).forEach(x => x.setAttribute('aria-pressed', x === t));
+      if (t.dataset.cerrar !== undefined) return cierraRq();
+      if (t.dataset.mas !== undefined) { cierraRq(); return q.abrirOpt(); }
+      if (t.dataset.sz) { const n = Math.max(70, Math.min(220, q.getFsz() + +t.dataset.sz)); q.setFsz(n); $('#rq-fsz', rq).textContent = n + ' %'; }
+      else if (t.dataset.th2) { q.applyTheme(t.dataset.th2); press('th2'); }
+      else if (t.dataset.fo) { setPref('font', t.dataset.fo); prefs.font = t.dataset.fo; q.reestilo(); press('fo'); }
+      else if (t.dataset.lh2) { setPref('lh', +t.dataset.lh2); prefs.lh = +t.dataset.lh2; q.reestilo(); press('lh2'); }
+      else if (t.dataset.mg2) { setPref('mar', +t.dataset.mg2); prefs.mar = +t.dataset.mg2; q.aplicarMargen(); press('mg2'); }
+      else if (t.dataset.md) { const cont = t.dataset.md === 'cont'; if (cont === !!q.cont) return; setPref('cont', cont); toast(cont ? 'Desplazamiento continuo activado' : 'Páginas activadas'); cierraRq(); q.recarga(); }
+    };
+    $('#rq-br', rq).oninput = e => { prefs.dim = Math.min(.75, Math.max(0, (1 - e.target.value / 100) / .8 * .75)); q.aplicarBrillo(); };
+    $('#rq-br', rq).onchange = () => setPref('dim', prefs.dim || 0);
+    setTimeout(() => root.addEventListener('pointerdown', function fuera(e) { if (!rq) return root.removeEventListener('pointerdown', fuera); if (!e.target.closest('.rq17,#rOpt')) { cierraRq(); root.removeEventListener('pointerdown', fuera); } }), 0);
+  };
+
   const acciones = {
     l17azar() {
       if (!book.locations.length()) return toast('Espera a que el libro termine de prepararse');
@@ -94,7 +130,8 @@ export function iniciar(c) {
 
   return {
     accion: id => acciones[id]?.(),
-    destroy: () => { removeEventListener('devicemotion', motion); clearInterval(at); vel?.remove(); },
+    rapido,
+    destroy: () => { cierraRq(); removeEventListener('devicemotion', motion); clearInterval(at); vel?.remove(); },
     futuro: cfi => { const p = pct(cfi); return p != null && p > (b.progress || 0) + .01; },
     marcadorNombre: (m, cb) => pide('Nombre del marcador', m.nom, 'Ej.: el discurso del final', v => { if (v) m.nom = v; else delete m.nom; cb(); }),
     saberMas: async txt => {

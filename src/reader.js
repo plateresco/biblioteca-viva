@@ -339,7 +339,9 @@ export async function openReader(id, cfiTarget) {
   const ZACC = { sig: 'Página siguiente', ant: 'Página anterior', menu: 'Mostrar la cabecera', barra: 'Mostrar la barra de avance', ambas: 'Mostrar u ocultar las dos', nada: 'No hace nada' };
   const zmapa0 = () => prefs.zonas === 'perso' ? { ...ZDEF.norm, ...(prefs.zmap || {}) } : (ZDEF[prefs.zonas || 'norm'] || ZDEF.norm);
   const zmapa = () => L17m.esRtl(book, rendition) ? L17m.swapRtl(zmapa0()) : zmapa0();
-  const zonaDe = (xf, yf) => { const solo = prefs.zonas === 'solo'; if (yf < .12) return 'arr'; if (yf > .88) return 'aba'; if (xf < (solo ? .15 : .22)) return 'izq'; if (xf > (solo ? .45 : .78)) return 'der'; return 'cen'; };
+  // Zonas por defecto: un tercio a cada lado y el centro; sin franjas arriba ni abajo (solo en «Personalizada»).
+  const geom = () => { const solo = prefs.zonas === 'solo', perso = prefs.zonas === 'perso'; return { filas: perso, L: solo ? 15 : perso ? 22 : 33, R: solo ? 45 : perso ? 78 : 67 }; };
+  const zonaDe = (xf, yf) => { const { filas, L, R } = geom(); if (filas && yf < .12) return 'arr'; if (filas && yf > .88) return 'aba'; if (xf < L / 100) return 'izq'; if (xf > R / 100) return 'der'; return 'cen'; };
   function accion(a) {
     if (a === 'sig') go(1); else if (a === 'ant') go(-1); else if (a === 'menu') muestraUI(true, false); else if (a === 'barra') muestraUI(false, true); else if (a === 'ambas') alternarBarras();
   }
@@ -496,7 +498,7 @@ export async function openReader(id, cfiTarget) {
   let mgT = 0;
   const seg = (name, items, cur) => `<div class="seg">${items.map(([k, n]) => `<button data-${name}="${k}" aria-selected="${cur === k}">${n}</button>`).join('')}</div>`;
   let pestana = 'texto';
-  $('#rOpt', root).onclick = () => togglePanel('opt', `<div class="phead"><h3>Letra y voz</h3><button class="iconbtn" id="pcerrar" aria-label="Cerrar">${ic('x')}</button></div>
+  const abrirOpt = () => togglePanel('opt', `<div class="phead"><h3>Letra y voz</h3><button class="iconbtn" id="pcerrar" aria-label="Cerrar">${ic('x')}</button></div>
     <div class="ptabs" role="tablist">${[['texto', 'Texto'], ['comodidad', 'Comodidad'], ['voz', 'Voz y sonido']].map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${pestana === k}">${n}</button>`).join('')}</div>
     <div class="opts" data-pane="texto" ${pestana === 'texto' ? '' : 'hidden'}>
       <input type="range" id="fszr" data-n="Letra" data-ic="size" data-u=" %" min="70" max="220" step="10" value="${fsz}">
@@ -555,7 +557,7 @@ export async function openReader(id, cfiTarget) {
     $('#barr', root)?.addEventListener('change', e => { setPref('barras', e.target.value); aplicaBarras(); });
     $('#orie', root)?.addEventListener('change', e => { setPref('orie', e.target.value); try { AN.orientacion(e.target.value); } catch { } });
     $('#ayu', root)?.addEventListener('change', e => ayudas.poner(e.target.value));
-    if ($('#raf', root)) $('#raf', root).onclick = () => { if (!ayudas.rafaga(prefs.ppm || 300, v => { setPref('ppm', v); prefs.ppm = v; })) toast('No hay texto para la ráfaga aquí'); else $('#rOpt', root).click(); };
+    if ($('#raf', root)) $('#raf', root).onclick = () => { if (!ayudas.rafaga(prefs.ppm || 300, v => { setPref('ppm', v); prefs.ppm = v; })) toast('No hay texto para la ráfaga aquí'); else abrirOpt(); };
     $('#autoN', root).onchange = e => { setPref('autoNoche', e.target.checked); prefs.autoNoche = e.target.checked; };
     $('#fsel', root).onchange = e => { setPref('font', e.target.value); reestilo(); };
     $('#fszr', root).oninput = e => { fsz = +e.target.value; setPref('fsz', fsz); applySize(); guardaP(); };
@@ -571,7 +573,7 @@ export async function openReader(id, cfiTarget) {
     $('#dgl', root).onchange = e => { setPref('dragL', e.target.value); aplicaTiras(); };
     $('#dgr', root).onchange = e => { setPref('dragR', e.target.value); aplicaTiras(); };
     $('#zver', root).onclick = () => {
-      const solo = prefs.zonas === 'solo', L = solo ? 15 : 22, R = solo ? 45 : 78, m = zmapa(), g = { arr: [0, 0, 100, 12], aba: [0, 88, 100, 12], izq: [0, 12, L, 76], der: [R, 12, 100 - R, 76], cen: [L, 12, R - L, 76] };
+      const { filas, L, R } = geom(), m = zmapa(), g = filas ? { arr: [0, 0, 100, 12], aba: [0, 88, 100, 12], izq: [0, 12, L, 76], der: [R, 12, 100 - R, 76], cen: [L, 12, R - L, 76] } : { izq: [0, 0, L, 100], der: [R, 0, 100 - R, 100], cen: [L, 0, R - L, 100] };
       hidePanel(); const zv = document.createElement('div'); zv.className = 'zv';
       zv.innerHTML = Object.entries(g).map(([k, [x, y, w2, h2]]) => `<div style="left:${x}%;top:${y}%;width:${w2}%;height:${h2}%">${ZNOM[k]}<small>${ZACC[m[k]]}</small></div>`).join('');
       $('.vwrap', root).appendChild(zv); zv.onclick = () => zv.remove(); setTimeout(() => zv.remove(), 5000);
@@ -898,7 +900,9 @@ export async function openReader(id, cfiTarget) {
     resuT = setTimeout(close, 9000);
   }
   $('#rBack', root).onclick = salir;
-  L17 = L17m.iniciar({ root, b, book, rendition, tts, prefs, setPref, aqui, ofrecer, hidePanel, fmtMin, stopTTS });
+  $('#rOpt', root).onclick = () => { if (!panel.hidden) hidePanel(); L17.rapido(); };
+  L17 = L17m.iniciar({ root, b, book, rendition, tts, prefs, setPref, aqui, ofrecer, hidePanel, fmtMin, stopTTS, q: { getFsz: () => fsz, setFsz: n => { fsz = n; setPref('fsz', n); applySize(); guardaP(); }, applyTheme: t => { applyTheme(t); guardaP(); }, reestilo, aplicarMargen, aplicarBrillo, abrirOpt, FONTS, cont, recarga: () => { const c = b.cfi, id = b.id; close(); setTimeout(() => openReader(id, c), 250); } } });
+  if (!localStorage.getItem('bv-zonas17')) { localStorage.setItem('bv-zonas17', '1'); setTimeout(() => toast('Toca la derecha para avanzar, la izquierda para volver y el centro para el menú'), 1800); }
   aplicaAuto();
   cur = { close };
 }

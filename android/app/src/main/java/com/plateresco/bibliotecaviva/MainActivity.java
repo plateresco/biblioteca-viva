@@ -452,6 +452,7 @@ public class MainActivity extends Activity {
                     int f = dv.getSystemUiVisibility();
                     if (on) f |= ocultar; else f &= ~ocultar;
                     dv.setSystemUiVisibility(f);
+                    if (Build.VERSION.SDK_INT >= 28) { android.view.WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.layoutInDisplayCutoutMode = on ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT; getWindow().setAttributes(lp); }
                     } catch (Throwable ignored) { }
             });
         }
