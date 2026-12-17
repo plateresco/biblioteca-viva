@@ -322,7 +322,7 @@ export async function openReader(id, cfiTarget) {
       }, { passive: false });
       d.addEventListener('touchend', e => {
         if (e.touches.length === 0) d0 = null; if (prefs.gestos === false || e.changedTouches.length !== 1 || e.touches.length) return;
-        const t = e.changedTouches[0], ahora = Date.now(), fx = (t.clientX % W()) / W();
+        const t = e.changedTouches[0], ahora = Date.now(), fx = fxDe(c.window, t.clientX);
         if (fx < .25 || fx > .75) { ult = null; return; }
         if (ult && ahora - ult.t < 320 && Math.hypot(t.clientX - ult.x, t.clientY - ult.y) < 30) {
           ult = null; const pal = prefs.dtDef !== false ? palabraEn(d, t.clientX, t.clientY) : '';
@@ -334,14 +334,16 @@ export async function openReader(id, cfiTarget) {
   });
   rendition.on('touchstart', e => { toca(); tx = e.changedTouches[0].screenX; ty = e.changedTouches[0].screenY; });
   rendition.on('touchend', e => { if (cont) return; const dx = e.changedTouches[0].screenX - tx, dy = e.changedTouches[0].screenY - ty; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); });
-  const ZDEF = { norm: { izq: 'ant', der: 'sig', arr: 'menu', aba: 'barra', cen: 'ambas' }, zurdo: { izq: 'sig', der: 'ant', arr: 'menu', aba: 'barra', cen: 'ambas' }, solo: { izq: 'nada', der: 'sig', arr: 'menu', aba: 'barra', cen: 'ambas' } };
+  const ZDEF = { norm: { izq: 'ant', der: 'sig', arr: 'menu', aba: 'barra', cen: 'ambas' }, tercios: { izq: 'ant', der: 'sig', arr: 'menu', aba: 'barra', cen: 'ambas' }, zurdo: { izq: 'sig', der: 'ant', arr: 'menu', aba: 'barra', cen: 'ambas' }, solo: { izq: 'nada', der: 'sig', arr: 'menu', aba: 'barra', cen: 'ambas' } };
   const ZNOM = { izq: 'Borde izquierdo', der: 'Borde derecho', arr: 'Franja de arriba', aba: 'Franja de abajo', cen: 'Centro' };
   const ZACC = { sig: 'Página siguiente', ant: 'Página anterior', menu: 'Mostrar la cabecera', barra: 'Mostrar la barra de avance', ambas: 'Mostrar u ocultar las dos', nada: 'No hace nada' };
   const zmapa0 = () => prefs.zonas === 'perso' ? { ...ZDEF.norm, ...(prefs.zmap || {}) } : (ZDEF[prefs.zonas || 'norm'] || ZDEF.norm);
   const zmapa = () => L17m.esRtl(book, rendition) ? L17m.swapRtl(zmapa0()) : zmapa0();
   // Zonas por defecto: un tercio a cada lado y el centro; sin franjas arriba ni abajo (solo en «Personalizada»).
-  const geom = () => { const solo = prefs.zonas === 'solo', perso = prefs.zonas === 'perso'; return { filas: perso, L: solo ? 15 : perso ? 22 : 33, R: solo ? 45 : perso ? 78 : 67 }; };
-  const zonaDe = (xf, yf) => { const { filas, L, R } = geom(); if (filas && yf < .12) return 'arr'; if (filas && yf > .88) return 'aba'; if (xf < L / 100) return 'izq'; if (xf > R / 100) return 'der'; return 'cen'; };
+  const geom = () => { const z = prefs.zonas || 'norm'; const G = { norm: [true, 30, 30, 14, 90], zurdo: [true, 70, 70, 14, 90], tercios: [false, 33, 67, 0, 100], solo: [false, 15, 45, 0, 100], perso: [true, 22, 78, 12, 88] }[z] || [true, 30, 30, 14, 90]; return { filas: G[0], L: G[1], R: G[2], T: G[3], B: G[4] }; };
+  const zonaDe = (xf, yf) => { const { filas, L, R, T, B } = geom(); if (filas && yf < T / 100) return 'arr'; if (filas && yf > B / 100) return 'aba'; if (xf < L / 100) return 'izq'; if (xf > R / 100) return 'der'; return 'cen'; };
+  // Posición horizontal del toque sobre la pantalla (0 a 1). El iframe de epub.js mide todo el capítulo, así que se mide contra el marco visible.
+  const fxDe = (view, x) => { try { const fe = view.frameElement.getBoundingClientRect(), wr = $('.vwrap', root).getBoundingClientRect(); return Math.min(1, Math.max(0, (fe.left + x - wr.left) / wr.width)); } catch { const w = view.innerWidth || 1; return (x % w) / w; } };
   function accion(a) {
     if (a === 'sig') go(1); else if (a === 'ant') go(-1); else if (a === 'menu') muestraUI(true, false); else if (a === 'barra') muestraUI(false, true); else if (a === 'ambas') alternarBarras();
   }
@@ -349,12 +351,19 @@ export async function openReader(id, cfiTarget) {
     toca(); if (Date.now() - ntAbierta < 450) return;
     fnCierra();
     const w = e.view?.innerWidth || 0; if (!w || (e.view.getSelection && String(e.view.getSelection()))) return;
-    const wr = $('.vwrap', root).getBoundingClientRect(), vr = $('#viewer', root).getBoundingClientRect(), fx = (e.clientX % w) / w;
+    const wr = $('.vwrap', root).getBoundingClientRect(), vr = $('#viewer', root).getBoundingClientRect(), fx = fxDe(e.view, e.clientX);
     let yf = .5; try { const fe = e.view.frameElement.getBoundingClientRect(); yf = (fe.top + e.clientY - wr.top) / wr.height; } catch { }
     const z = zonaDe(fx, yf), m = zmapa();
     if (z === 'cen') { if (!panel.hidden) return hidePanel(); if (+prefs.auto && !tts.on) { autoPausa = !autoPausa; toast(autoPausa ? 'Avance automático en pausa' : 'Avance automático activado'); return; } if (prefs.focus) moverBanda(e.clientY); if (tts.on) { saltarA(e); return; } if (!prefs.focus) accion(m.cen); else if (root.classList.contains('ui-t') || root.classList.contains('ui-b')) ocultaUI(); return; }
     if (!panel.hidden) return hidePanel();
     accion(m[z]);
+  });
+  // Toques en los márgenes (fuera del texto): arriba, abajo y a los lados también cuentan.
+  $('.vwrap', root).addEventListener('click', e => {
+    const t = e.target; if (!(t.classList.contains('vwrap') || t.id === 'viewer' || t.classList.contains('epub-container') || t.classList.contains('epub-view'))) return;
+    toca(); const wr = $('.vwrap', root).getBoundingClientRect(); if (!wr.width || !wr.height) return;
+    if (!panel.hidden) return hidePanel();
+    const z = zonaDe((e.clientX - wr.left) / wr.width, (e.clientY - wr.top) / wr.height); accion(zmapa()[z]);
   });
   // Modo enfoque: una banda clara que se mueve donde tocas; el resto de la página se atenúa.
   const banda = $('#fband', root);
@@ -524,7 +533,7 @@ export async function openReader(id, cfiTarget) {
     ${AN?.pantallaCompleta ? `<label>Barras del teléfono<select id="barr"><option value="off" ${(prefs.barras || 'off') === 'off' ? 'selected' : ''}>Ocultas (se ven al deslizar desde el borde)</option><option value="pag" ${prefs.barras === 'pag' ? 'selected' : ''}>Del color de la página</option><option value="azul" ${prefs.barras === 'azul' ? 'selected' : ''}>Como antes</option></select></label><label>Orientación<select id="orie"><option value="auto" ${(prefs.orie || 'auto') === 'auto' ? 'selected' : ''}>Automática</option><option value="v" ${prefs.orie === 'v' ? 'selected' : ''}>Vertical</option><option value="h" ${prefs.orie === 'h' ? 'selected' : ''}>Horizontal</option></select></label>` : ''}
     <label class="chk"><input type="checkbox" id="resc" ${prefs.resumen !== false ? 'checked' : ''}> Resumen al salir (si leíste 2 minutos o más)</label>
     <label class="chk"><input type="checkbox" id="ges" ${prefs.gestos !== false ? 'checked' : ''}> Gestos: doble toque marca la página y pellizcar cambia la letra</label>
-    <label>Zonas de toque<select id="zon"><option value="norm" ${(prefs.zonas || 'norm') === 'norm' ? 'selected' : ''}>Estándar</option><option value="zurdo" ${prefs.zonas === 'zurdo' ? 'selected' : ''}>Zurdo (bordes invertidos)</option><option value="solo" ${prefs.zonas === 'solo' ? 'selected' : ''}>Una mano (casi toda la pantalla avanza)</option><option value="perso" ${prefs.zonas === 'perso' ? 'selected' : ''}>Personalizadas</option></select></label>
+    <label>Zonas de toque<select id="zon"><option value="norm" ${(prefs.zonas || 'norm') === 'norm' ? 'selected' : ''}>Estándar (derecha avanza, izquierda vuelve, arriba y abajo abren menús)</option><option value="zurdo" ${prefs.zonas === 'zurdo' ? 'selected' : ''}>Zurdo (invertido)</option><option value="tercios" ${prefs.zonas === 'tercios' ? 'selected' : ''}>Tercios (el centro abre el menú)</option><option value="solo" ${prefs.zonas === 'solo' ? 'selected' : ''}>Una mano (casi todo avanza, sin franjas)</option><option value="perso" ${prefs.zonas === 'perso' ? 'selected' : ''}>Personalizadas</option></select></label>
     <div id="zdet" class="zdet">${Object.keys(ZNOM).map(k => `<label>${ZNOM[k]}<select data-zs="${k}">${Object.entries(ZACC).map(([a, n]) => `<option value="${a}" ${zmapa()[k] === a ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`).join('')}
       <label>Arrastrar por el borde izquierdo<select id="dgl"><option value="brillo" ${(prefs.dragL || 'brillo') === 'brillo' ? 'selected' : ''}>Cambia el brillo</option><option value="letra" ${prefs.dragL === 'letra' ? 'selected' : ''}>Cambia el tamaño de la letra</option><option value="nada" ${prefs.dragL === 'nada' ? 'selected' : ''}>Nada</option></select></label>
       <label>Arrastrar por el borde derecho<select id="dgr"><option value="nada" ${(prefs.dragR || 'nada') === 'nada' ? 'selected' : ''}>Nada</option><option value="letra" ${prefs.dragR === 'letra' ? 'selected' : ''}>Cambia el tamaño de la letra</option><option value="brillo" ${prefs.dragR === 'brillo' ? 'selected' : ''}>Cambia el brillo</option></select></label>
@@ -573,7 +582,7 @@ export async function openReader(id, cfiTarget) {
     $('#dgl', root).onchange = e => { setPref('dragL', e.target.value); aplicaTiras(); };
     $('#dgr', root).onchange = e => { setPref('dragR', e.target.value); aplicaTiras(); };
     $('#zver', root).onclick = () => {
-      const { filas, L, R } = geom(), m = zmapa(), g = filas ? { arr: [0, 0, 100, 12], aba: [0, 88, 100, 12], izq: [0, 12, L, 76], der: [R, 12, 100 - R, 76], cen: [L, 12, R - L, 76] } : { izq: [0, 0, L, 100], der: [R, 0, 100 - R, 100], cen: [L, 0, R - L, 100] };
+      const { filas, L, R, T, B } = geom(), m = zmapa(), g = filas ? { arr: [0, 0, 100, T], aba: [0, B, 100, 100 - B], izq: [0, T, L, B - T], der: [R, T, 100 - R, B - T], ...(R > L ? { cen: [L, T, R - L, B - T] } : {}) } : { izq: [0, 0, L, 100], der: [R, 0, 100 - R, 100], cen: [L, 0, R - L, 100] };
       hidePanel(); const zv = document.createElement('div'); zv.className = 'zv';
       zv.innerHTML = Object.entries(g).map(([k, [x, y, w2, h2]]) => `<div style="left:${x}%;top:${y}%;width:${w2}%;height:${h2}%">${ZNOM[k]}<small>${ZACC[m[k]]}</small></div>`).join('');
       $('.vwrap', root).appendChild(zv); zv.onclick = () => zv.remove(); setTimeout(() => zv.remove(), 5000);
@@ -902,7 +911,7 @@ export async function openReader(id, cfiTarget) {
   $('#rBack', root).onclick = salir;
   $('#rOpt', root).onclick = () => { if (!panel.hidden) hidePanel(); L17.rapido(); };
   L17 = L17m.iniciar({ root, b, book, rendition, tts, prefs, setPref, aqui, ofrecer, hidePanel, fmtMin, stopTTS, q: { getFsz: () => fsz, setFsz: n => { fsz = n; setPref('fsz', n); applySize(); guardaP(); }, applyTheme: t => { applyTheme(t); guardaP(); }, reestilo, aplicarMargen, aplicarBrillo, abrirOpt, FONTS, cont, recarga: () => { const c = b.cfi, id = b.id; close(); setTimeout(() => openReader(id, c), 250); } } });
-  if (!localStorage.getItem('bv-zonas17')) { localStorage.setItem('bv-zonas17', '1'); setTimeout(() => toast('Toca la derecha para avanzar, la izquierda para volver y el centro para el menú'), 1800); }
+  if (!localStorage.getItem('bv-zonas18')) { localStorage.setItem('bv-zonas18', '1'); setTimeout(() => toast('Derecha: avanzar · Izquierda: volver · Arriba: menú · Abajo: avance'), 1800); }
   aplicaAuto();
   cur = { close };
 }
