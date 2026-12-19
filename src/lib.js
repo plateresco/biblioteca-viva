@@ -75,7 +75,7 @@ export function drawLib(ctx) {
 
   const armaCuerpo = () => {
   let body = '';
-  if (!S.books.length) body = `<div class="welcome">${ilustVacia()}<h3>Tu estantería está vacía</h3>Agrega tu primer libro en EPUB, con el ISBN de un libro de papel o desde un archivo CSV.<ol class="pasos18"><li>Toca <b>Agregar libros</b>.</li><li>Elige un EPUB o escribe el ISBN del libro de papel.</li><li>Ábrelo y toca los bordes de la pantalla para pasar de página.</li></ol></div>`;
+  if (!S.books.length) body = `<div class="welcome">${ilustVacia()}<h3>Tu estantería está vacía</h3>Agrega tu primer libro en EPUB, con el ISBN de un libro de papel o desde un archivo CSV.<ol class="pasos18"><li>Toca <b>Agregar libros</b>.</li><li>Elige un EPUB o escribe el ISBN del libro de papel.</li><li>Ábrelo y toca los bordes de la pantalla para pasar de página.</li></ol><button class="btn" id="regalo18" style="margin-top:14px">Probar con un clásico gratis</button></div>`;
   else if (esVista16(view)) body = cuerpo16(view, lista(), u);
   else if (view === 'shelf' && !manual) {
     body = packRows(lista(), avail).map(r => `<div class="shelfrow"><div class="shelf ${u.reorder ? 'reorder' : ''}">${conSeries(r, b => spineHTML(b))}<i class="bookend"></i></div><div class="board"></div></div>`).join('');

@@ -1181,3 +1181,6 @@ body.haysel #v-lib{padding-bottom:150px}
 .chip{display:inline-flex;align-items:center;justify-content:center}
 button:focus-visible,[role=button]:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent,#62B7AB);outline-offset:2px}
 .sub,.small,.mu{color:var(--muted)}
+.dsamp18{margin-top:10px;border:1px solid var(--line,#2c3a40);border-radius:12px;overflow:hidden}
+.dsamp18 div{padding:14px 12px;border-bottom:1px solid var(--line,#2c3a40);font-size:14px}.dsamp18 div:last-child{border:0}
+html[data-dens="compacta"] .dsamp18 div{padding:6px 12px;font-size:13px}

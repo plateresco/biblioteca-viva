@@ -31,6 +31,7 @@ export function enlazaBiblio18(v) {
     if (k === '*') { ['estado', 'col', 'n', 'g', 'f', 'm', 't'].forEach(limpia); } else limpia(k);
     emit();
   });
+  $('#regalo18', v)?.addEventListener('click', () => import('./catalogo.js').then(m => m.abrirCatalogo()));
   $('[data-av18=no]', v)?.addEventListener('click', async () => { S.meta.avisoDatos = Date.now(); await saveMeta(); $('#lavi', v).innerHTML = ''; });
   $('[data-av18=go]', v)?.addEventListener('click', async e => {
     const btn = e.currentTarget; btn.disabled = true;
