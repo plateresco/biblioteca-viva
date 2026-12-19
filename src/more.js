@@ -7,6 +7,7 @@ import { openSync, openAdd } from './sheets.js';
 import { syncLabel, syncState, isEnabled, lastSync, lastBackup } from './sync.js';
 import { porDispositivo, hace, nombreDispositivo, cambiarNombre } from './dispositivo.js';
 import { verPapelera, recuperar, borrarDePapelera, DIAS_PAPELERA } from './state.js';
+import { mosaico } from './biblio18.js';
 import { exportJSON, importJSON, exportCSV, readCSV, addImported, exportCifrado } from './backup.js';
 import { abrirImportClippings } from './clippings.js';
 import { abrirCatalogo, disponible as hayCatalogo } from './catalogo.js';
@@ -135,7 +136,7 @@ const PAGES = {
   colecciones(b, ctx, redraw) {
     const loans = S.books.filter(x => x.loan);
     b.innerHTML = `<div class="card"><h3>Colecciones</h3><div class="sub">Agrupan por tema o motivo, aparte de los pisos. Asigna libros desde su ficha.</div>
-      ${S.meta.cols.map(c => `<div class="crow" data-id="${c.id}"><input value="${esc(c.n)}" data-n="${c.id}" aria-label="Nombre de la colección" maxlength="30"><span class="small">${pl(S.books.filter(x => (x.cols || []).includes(c.id)).length, 'libro', 'libros')}</span><button class="mbtn2" data-d="${c.id}" aria-label="Borrar colección">${ic('trash')}</button></div>`).join('') || '<div class="sub" style="margin-top:10px">Aún no tienes colecciones. Prueba con «Clásicos» o «Para regalar».</div>'}
+      ${S.meta.cols.map(c => `<div class="crow" data-id="${c.id}">${mosaico(c.id)}<input value="${esc(c.n)}" data-n="${c.id}" aria-label="Nombre de la colección" maxlength="30"><span class="small">${pl(S.books.filter(x => (x.cols || []).includes(c.id)).length, 'libro', 'libros')}</span><button class="mbtn2" data-d="${c.id}" aria-label="Borrar colección">${ic('trash')}</button></div>`).join('') || '<div class="sub" style="margin-top:10px">Aún no tienes colecciones. Prueba con «Clásicos» o «Para regalar».</div>'}
       <form class="inl" id="nc"><input name="n" placeholder="Nueva colección" maxlength="30" aria-label="Nueva colección"><button class="btn" type="submit">Agregar</button></form></div>
      <div class="card"><h3>Prestados</h3>${loans.map(x => `<div class="loan"><div class="av">${esc((x.loan.to[0] || '?').toUpperCase())}</div><div style="min-width:0"><b>${esc(x.t)}</b><span class="small" style="display:block">Prestado a ${esc(x.loan.to)} · hace ${pl(daysSince(x.loan.since) ?? 0, 'día', 'días')}${x.loan.due ? ` · devolver el ${new Date(x.loan.due + 'T00:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}` : ''}</span></div><div class="acts"><button data-r="${x.id}">Recordar</button><button data-b="${x.id}">Ya volvió</button></div></div>`).join('') || '<div class="sub" style="margin-top:8px">Ningún libro prestado.</div>'}
       <form class="inl" id="nl" style="margin-top:12px"><select name="b" aria-label="Libro">${S.books.filter(x => !x.loan).map(x => `<option value="${x.id}">${esc(x.t)}</option>`).join('')}</select><input name="to" placeholder="¿A quién?" required maxlength="30" aria-label="Persona"><input name="due" type="date" aria-label="Devolver el" title="Devolver el (opcional)"><button class="btn" type="submit">Prestar</button></form></div>`;
@@ -278,6 +279,7 @@ const PAGES = {
   },
   /* ---- Sincronización y copia ---- */
   sync(b, ctx, redraw) {
+    import('./ajustes18.js').then(m => setTimeout(() => m.estadoCopia18(b), 0));
     const s = syncState(), cls = !isEnabled() ? 'inf' : !navigator.onLine ? 'warnn' : s === 'auth' || s === 'error' ? 'bad' : s === 'syncing' ? 'inf' : 'okk';
     b.innerHTML = `<div class="sc ${cls}"><div class="ico">${ic('cloud')}</div><div><b>${syncLabel()}</b><span>${isEnabled() ? (lastSync() ? `Última sincronización: ${new Date(lastSync()).toLocaleString('es-CL')}` : 'Aún no se ha sincronizado.') : 'Conecta tu cuenta de Google para ver tu biblioteca en el PC y en el teléfono.'}</span>${s === 'syncing' ? '<div class="mp"><i></i></div>' : ''}</div></div>
       <div class="row" style="margin:12px 0 18px"><button class="btn" id="sy">${isEnabled() ? 'Sincronizar ahora' : 'Conectar con Google'}</button></div>

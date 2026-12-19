@@ -353,7 +353,7 @@ export async function openReader(id, cfiTarget) {
     const w = e.view?.innerWidth || 0; if (!w || (e.view.getSelection && String(e.view.getSelection()))) return;
     const wr = $('.vwrap', root).getBoundingClientRect(), vr = $('#viewer', root).getBoundingClientRect(), fx = fxDe(e.view, e.clientX);
     let yf = .5; try { const fe = e.view.frameElement.getBoundingClientRect(); yf = (fe.top + e.clientY - wr.top) / wr.height; } catch { }
-    const z = zonaDe(fx, yf), m = zmapa();
+    const z = zonaDe(fx, yf), m = zmapa(); L17?.destello(fx * wr.width, yf * wr.height);
     if (z === 'cen') { if (!panel.hidden) return hidePanel(); if (+prefs.auto && !tts.on) { autoPausa = !autoPausa; toast(autoPausa ? 'Avance automático en pausa' : 'Avance automático activado'); return; } if (prefs.focus) moverBanda(e.clientY); if (tts.on) { saltarA(e); return; } if (!prefs.focus) accion(m.cen); else if (root.classList.contains('ui-t') || root.classList.contains('ui-b')) ocultaUI(); return; }
     if (!panel.hidden) return hidePanel();
     accion(m[z]);
@@ -363,7 +363,7 @@ export async function openReader(id, cfiTarget) {
     const t = e.target; if (!(t.classList.contains('vwrap') || t.id === 'viewer' || t.classList.contains('epub-container') || t.classList.contains('epub-view'))) return;
     toca(); const wr = $('.vwrap', root).getBoundingClientRect(); if (!wr.width || !wr.height) return;
     if (!panel.hidden) return hidePanel();
-    const z = zonaDe((e.clientX - wr.left) / wr.width, (e.clientY - wr.top) / wr.height); accion(zmapa()[z]);
+    const z = zonaDe((e.clientX - wr.left) / wr.width, (e.clientY - wr.top) / wr.height); L17?.destello(e.clientX - wr.left, e.clientY - wr.top); accion(zmapa()[z]);
   });
   // Modo enfoque: una banda clara que se mueve donde tocas; el resto de la página se atenúa.
   const banda = $('#fband', root);
@@ -439,9 +439,9 @@ export async function openReader(id, cfiTarget) {
   $('#rMas', root).onclick = () => {
     const viejo = $('.rmenu', root); if (viejo) return viejo.remove();
     const m = document.createElement('div'); m.className = 'rmenu'; m.setAttribute('role', 'menu');
-    m.innerHTML = [['rToc', 'menu', 'Capítulos'], ['rSearch', 'search', 'Buscar en el libro'], ['rNotes', 'quote', 'Subrayados y notas'], ['rListen', 'phones', 'Escuchar en voz alta'], ...L17m.ITEMS.filter(x => x[0] !== 'l17papel' || book.pageList?.pages?.length).map(([i, n]) => [i, 'quote', n])].map(([id, i, n]) => `<button role="menuitem" data-a="${id}">${ic(i)}${n}</button>`).join('');
+    m.innerHTML = L17m.menuHtml(ic, !!book.pageList?.pages?.length);
     root.appendChild(m);
-    m.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; m.remove(); if (a.startsWith('l17')) return L17?.accion(a); $('#' + a, root).click(); };
+    m.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; m.remove(); if (/^l1[78]/.test(a)) return L17?.accion(a); $('#' + a, root).click(); };
     setTimeout(() => root.addEventListener('click', function fuera(e) { if (!e.target.closest('.rmenu,#rMas')) { m.remove(); root.removeEventListener('click', fuera); } }), 0);
   };
   // La cabecera y la barra de avance salen por encima de la página solo cuando las llamas; se esconden solas.
@@ -661,7 +661,7 @@ export async function openReader(id, cfiTarget) {
     if (prefs.rapido) { saveHL(lastColor); return; }
     const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
     bar = document.createElement('div'); bar.className = 'savebar sb14';
-    bar.innerHTML = `${Object.keys(COL).map(c => `<button class="hdotb" data-c="${c}" style="background:${COL[c]}" aria-label="Subrayar en ${L17m.nombreColor(prefs, c)}" title="${L17m.nombreColor(prefs, c)}"></button>`).join('')}<button class="defbtn" data-nota>${svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}Nota</button><button class="defbtn" data-cp>${svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>')}Copiar</button><button class="defbtn" data-ci>Citar</button><button class="defbtn" data-sm>Saber más</button><button class="defbtn" data-pq>Pregunta</button><span class="sep"></span><button class="defbtn" data-def>Definir</button><button class="defbtn" data-tr>Traducir</button><button class="defbtn" data-bus>Buscar</button>${hayAsistente() ? '<button class="defbtn" data-ia>Explicar</button>' : ''}${prefs.reac !== false ? `<div class="emorow">${['😢', '😂', '😮', '❤️', '🤔'].map(x => `<button class="emob" data-e="${x}" aria-label="Reacción ${x}">${x}</button>`).join('')}</div>` : ''}<input class="sbin" placeholder="Escribe tu nota y pulsa Enter" hidden>`;
+    bar.innerHTML = `${Object.keys(COL).map(c => `<button class="hdotb" data-c="${c}" style="background:${COL[c]}" aria-label="Subrayar en ${L17m.nombreColor(prefs, c)}" title="${L17m.nombreColor(prefs, c)}"></button>`).join('')}<button class="defbtn" data-nota>${svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>')}Nota</button><button class="defbtn" data-cp>${svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>')}Copiar</button><button class="defbtn" data-ci>Citar</button><button class="defbtn" data-mas18>Más ⌄</button><span class="sbmas" hidden><button class="defbtn" data-sm>Saber más</button><button class="defbtn" data-pq>Pregunta</button><span class="sep"></span><button class="defbtn" data-def>Definir</button><button class="defbtn" data-tr>Traducir</button><button class="defbtn" data-bus>Buscar</button>${hayAsistente() ? '<button class="defbtn" data-ia>Explicar</button>' : ''}</span>${prefs.reac !== false ? `<div class="emorow">${['😢', '😂', '😮', '❤️', '🤔'].map(x => `<button class="emob" data-e="${x}" aria-label="Reacción ${x}">${x}</button>`).join('')}</div>` : ''}<input class="sbin" placeholder="Escribe tu nota y pulsa Enter" hidden>`;
     $('.vwrap', root).appendChild(bar);
     // junto al texto elegido (si no se puede calcular, queda abajo, centrada)
     try {
@@ -679,6 +679,7 @@ export async function openReader(id, cfiTarget) {
       if (e.target.closest('[data-ia]')) { let sec = ''; try { sec = contents.document.body.innerText || ''; } catch { } abrirAsistente(selText, sec, b); return; }
       if (e.target.closest('[data-def]')) { const pal = selText.split(/\s+/)[0]; import('./glosario.js').then(m => m.definir(pal, selText, b)); return; }
       if (e.target.closest('[data-nota]')) { clearTimeout(barT); inp.hidden = false; inp.focus(); return; }
+      if (e.target.closest('[data-mas18]')) { const sm = bar.querySelector('.sbmas'); sm.hidden = !sm.hidden; return; }
       if (e.target.closest('[data-sm]')) { const t = selText; hideSave(); L17?.saberMas(t); return; }
       if (e.target.closest('[data-pq]')) { clearTimeout(barT); inp.hidden = false; inp.placeholder = 'Escribe tu pregunta y pulsa Enter'; inp.dataset.pq = '1'; inp.focus(); return; }
       if (e.target.closest('[data-ci]')) { const t = selText, pg = (b.r || 0) ? `, p. ${b.r}` : ''; hideSave(); (navigator.clipboard?.writeText(`«${t}»\n— ${b.a}, ${b.t}${pg}.`) || Promise.reject()).then(() => toast('Cita copiada con autor, libro y página'), () => toast('No se pudo copiar')); return; }
@@ -911,7 +912,7 @@ export async function openReader(id, cfiTarget) {
   $('#rBack', root).onclick = salir;
   $('#rOpt', root).onclick = () => { if (!panel.hidden) hidePanel(); L17.rapido(); };
   L17 = L17m.iniciar({ root, b, book, rendition, tts, prefs, setPref, aqui, ofrecer, hidePanel, fmtMin, stopTTS, q: { getFsz: () => fsz, setFsz: n => { fsz = n; setPref('fsz', n); applySize(); guardaP(); }, applyTheme: t => { applyTheme(t); guardaP(); }, reestilo, aplicarMargen, aplicarBrillo, abrirOpt, FONTS, cont, cambia: id => { close(); setTimeout(() => openReader(id), 250); }, recarga: () => { const c = b.cfi, id = b.id; close(); setTimeout(() => openReader(id, c), 250); } } });
-  if (!localStorage.getItem('bv-zonas18')) { localStorage.setItem('bv-zonas18', '1'); setTimeout(() => toast('Derecha: avanzar · Izquierda: volver · Arriba: menú · Abajo: avance'), 1800); }
+  if (!localStorage.getItem('bv-zonas18') && (prefs.zonas || 'norm') === 'norm') { localStorage.setItem('bv-zonas18', '1'); setTimeout(() => L17?.tutorial(), 1500); }
   aplicaAuto();
   cur = { close };
 }

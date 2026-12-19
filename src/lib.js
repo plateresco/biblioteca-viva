@@ -2,6 +2,7 @@ import { forma } from './formas.js';
 import { cuerpo16, esVista16, VISTAS16 } from './vistas16.js';
 import { enSeleccion, alternarSel, entrarSeleccion, iniciarPulsacion, repintarSel, buscarLibros } from './tanda12.js';
 import { TIEMPOS } from './tanda17.js';
+import { chipsActivos, avisoDatos, enlazaBiblio18 } from './biblio18.js';
 import { momentosUsados, filtroOk, hayFiltro, filtros, generos, formatos, guardarComoColeccion, resalta, filaRecientes, conDeshacerOrden, iniciarTirar } from './tanda13.js';
 import { pl } from './plural.js';
 import { setStatus } from './state.js';
@@ -18,7 +19,8 @@ import { haptic } from './native.js';
 import { ordenar, series as seriesMapa } from './orden.js';
 import { visible } from './bloqueo.js';
 import { smart, cumple } from './smart.js';
-const qMap = () => { const q = (S.ui.q || '').trim(); return q ? new Set(buscarLibros(q, S.books.filter(visible)).map(x => x.b.id)) : null; };
+const nn = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const qMap = () => { const q = (S.ui.q || '').trim(); if (!q) return null; const m = new Set(buscarLibros(q, S.books.filter(visible)).map(x => x.b.id)); if (q.length > 3) { const k = nn(q); for (const n of S.notes) if (nn(n.text).includes(k) || nn(n.comment).includes(k)) m.add(n.bookId); } return m; };
 const lista = () => { const m = qMap(); const l = ordenar(S.books.filter(b => visible(b) && (!m || m.has(b.id))), P.sort); return P.sort && P.sort !== 'orden' ? [...l.filter(b => b.fijo), ...l.filter(b => !b.fijo)] : l; };
 const ORDENES = [['orden', 'Mi orden'], ['add', 'Recién añadidos'], ['t', 'Título'], ['p', 'Páginas'], ['r', 'Mejor valorados'], ['lec', 'Últimas lecturas'], ['color', 'Color'], ['serie', 'Serie'], ['autor', 'Autor']];
 import { coverUrl } from './state.js';
@@ -73,7 +75,7 @@ export function drawLib(ctx) {
 
   const armaCuerpo = () => {
   let body = '';
-  if (!S.books.length) body = `<div class="welcome">${ilustVacia()}<h3>Tu estantería está vacía</h3>Agrega tu primer libro en EPUB, con el ISBN de un libro de papel o desde un archivo CSV.</div>`;
+  if (!S.books.length) body = `<div class="welcome">${ilustVacia()}<h3>Tu estantería está vacía</h3>Agrega tu primer libro en EPUB, con el ISBN de un libro de papel o desde un archivo CSV.<ol class="pasos18"><li>Toca <b>Agregar libros</b>.</li><li>Elige un EPUB o escribe el ISBN del libro de papel.</li><li>Ábrelo y toca los bordes de la pantalla para pasar de página.</li></ol></div>`;
   else if (esVista16(view)) body = cuerpo16(view, lista(), u);
   else if (view === 'shelf' && !manual) {
     body = packRows(lista(), avail).map(r => `<div class="shelfrow"><div class="shelf ${u.reorder ? 'reorder' : ''}">${conSeries(r, b => spineHTML(b))}<i class="bookend"></i></div><div class="board"></div></div>`).join('');
@@ -102,6 +104,7 @@ export function drawLib(ctx) {
     <button class="chip estbtn" id="est" aria-haspopup="dialog">${FL.find(x => x[0] === f)?.[1] || 'Todos'} <em>${count(f)}</em> ▾</button>
     <button class="chip fbtn" id="flt" aria-label="Filtros y orden">${ic('list')} Filtros${(P.sort && P.sort !== 'orden') || u.col !== null || manual || hayFiltro() ? '<i class="fdot"></i>' : ''}</button><div class="vw" role="group" aria-label="Vista">${[['shelf', 'shelf', 'Estantería'], ['grid', 'grid', 'Portadas'], ['list', 'list', 'Lista']].map(([k, i, n]) => `<button data-v="${k}" aria-pressed="${view === k}" aria-label="${n}" title="${n}">${ic(i)}</button>`).join('')}</div></div>` : ''}
   ${S.books.length > 4 ? `<label class="msearch lsearch">${ic('search')}<input id="lq" type="search" placeholder="Buscar en mis libros…" value="${esc(u.q || '')}" autocomplete="off" aria-label="Buscar en mi biblioteca"></label>` : ''}
+  <div id="lact">${chipsActivos()}</div><div id="lavi">${u.q ? '' : avisoDatos()}</div>
   <div id="lrec">${u.q ? '' : filaRecientes()}</div>
   ${u.reorder ? `<div class="hint" style="margin:4px 20px 8px">${u.pick ? 'Ahora toca el libro donde quieres dejarlo.' : 'Toca un libro para levantarlo, o mantenlo presionado para arrastrarlo.'}</div>` : ''}
   <div id="lbody">${armaCuerpo()}</div>
@@ -181,7 +184,7 @@ export function drawLib(ctx) {
   };
   const enlaza = () => { $$('[data-ts]', v).forEach(h => h.onclick = () => { const t = u.ts || { k: 't', d: 1 }; u.ts = { k: h.dataset.ts, d: t.k === h.dataset.ts ? -t.d : 1 }; drawLib(ctx); }); $$('[data-pais]', v).forEach(h => h.onclick = () => { u.pais = h.dataset.pais; drawLib(ctx); }); $$('.spine, .btile, .lrow, .v16', v).forEach(e => { e.onclick = () => open(+e.dataset.id, e); e.ondblclick = () => { if (isWide() && e.classList.contains('spine')) openScene(+e.dataset.id, e, ctx); }; }); };
   const enlazaRec = () => $$('#lrec .rec', v).forEach(r => r.onclick = () => { const b = byId(+r.dataset.id); if (!b) return; b.hasFile ? ctx.openReader(b.id) : ctx.openSheet(b.id); });
-  enlaza(); enlazaRec();
+  enlaza(); enlazaRec(); enlazaBiblio18(v);
   $('#selv', v)?.addEventListener('click', () => { entrarSeleccion(null); toast('Toca los libros que quieras'); });
   let qt;
   $('#lq', v)?.addEventListener('input', e => {

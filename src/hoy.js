@@ -15,6 +15,7 @@ import { abrirFoco, enCurso, sesiones } from './foco.js';
 import { RETOS, retosActivos, cfgReto } from './retos.js';
 import { acentoLibro } from './diseno.js';
 import { extrasHoy } from './hoy16.js';
+import { descansoAuto, mensajeDescanso, sugerenciaHora, enlazaHoy18 } from './hoy18.js';
 
 // Sesión de lectura manual (para libros de papel o audiolibros; con EPUB el lector mide el tiempo solo)
 const sess = { running: false, sec: 0, pages: 0, bookId: null, iv: null, show: false };
@@ -39,7 +40,7 @@ function ordenarHoy(v) {
 // Deja a la vista el libro, la meta y la semana; las demás tarjetas quedan bajo «Más de hoy» (se recuerda si lo dejaste abierto).
 function plegarHoy(v) {
   const cont = v.querySelector('.hoy'); if (!cont) return;
-  const resto = [...cont.children].filter(c => c.classList.contains('card') && !c.hidden && !c.matches('.cont, .metac, .semc, .sessc, .nov16, .meta16, .reg16'));
+  const resto = [...cont.children].filter(c => c.classList.contains('card') && !c.hidden && !c.matches('.cont, .metac, .semc, .sessc, .nov16, .meta16, .reg16, .desc18'));
   if (resto.length < 2) return;
   let abierto = false; try { abierto = localStorage.getItem('bv-hoymas') === '1'; } catch { }
   const nombres = resto.map(c => c.querySelector('h3')?.textContent.trim().replace(/^Ritmo para terminar.*/, 'Ritmo')).filter(Boolean).slice(0, 3).join(' · ');
@@ -70,7 +71,7 @@ export function drawHoy(ctx) {
     <div class="steps3"><button class="stp" data-a="add"><b>1 · EPUB</b><span>La app toma el título, el autor y la portada.</span></button><button class="stp" data-a="isbn"><b>2 · Libro de papel</b><span>Escanea el ISBN o escríbelo.</span></button><button class="stp" data-a="csv"><b>3 · Lista de otra app</b><span>Importa un archivo CSV de Goodreads.</span></button></div></div>` : `
   <div class="hoy">
    <div class="card hc cont herob">${cur ? `<div class="hero3"><div class="cv3"><span class="rcov big" style="--c1:${cur.c1 || '#555'};--forma:${forma(cur)};${cu ? `--art:url('${cu}')` : ''}">${cu ? '' : `<i>${esc(cur.t)}</i>`}</span></div>
-     <div class="hinfo"><h3>Seguir leyendo</h3><b class="ht">${esc(cur.t)}</b><span class="hsub">${esc(cur.a)}</span>
+     <div class="hinfo"><h3>Sigue donde ibas</h3><b class="ht">${esc(cur.t)}</b><span class="hsub">${esc(cur.a)}</span>
      <div class="pbar"><i style="width:${Math.round((cur.r || 0) / cur.p * 100)}%"></i></div><span class="hsub">${cur.r ? `Pág. ${cur.r} de ${cur.p} · ` : ''}${esc(leftText(cur))}</span>
      <button class="go" id="goCur">${cur.hasFile ? '▶ Leer ahora' : (sess.running ? 'Sesión en curso' : '▶ Empezar sesión')}</button>${!cur.hasFile ? '<button class="linkb" id="anota">Anotar páginas</button>' : ''}${cur.hasFile ? '<button class="linkb" id="sman">Anotar lectura de papel</button>' : ''}</div></div>` : `<h3>Seguir leyendo</h3><div class="sub">No tienes un libro en curso. Elige uno de tu estantería.</div>`}</div>
    ${S.books.filter(b => (b.s === 'porleer' || b.s === 'leyendo') && visible(b)).length >= 3 ? `<div class="card hc qlhc"><div style="min-width:0;flex:1"><h3>¿Qué leo hoy?</h3><div class="sub">Dos preguntas y te propongo un libro.</div></div><button class="btn" id="qlh">Elegir</button></div>` : ''}
@@ -99,6 +100,8 @@ export function drawHoy(ctx) {
   $('#fo', v)?.addEventListener('click', abrirFoco);
   pintarSig(v, ctx, sugs);
   extrasHoy(v, ctx, () => drawHoy(ctx));
+  { const cont = v.querySelector('.hoy'), semc = cont?.querySelector('.semc'); if (cont && semc) { const t = document.createElement('div'); t.innerHTML = mensajeDescanso() + sugerenciaHora(); [...t.children].forEach(c => cont.insertBefore(c, semc.nextSibling)); enlazaHoy18(v, () => drawHoy(ctx)); } }
+  descansoAuto().then(f => { if (f) { toast('Ayer fue tu día de descanso: la racha sigue'); drawHoy(ctx); } });
   ordenarHoy(v); iniciarTirar(v);
   plegarHoy(v);
   const alSesion = () => setTimeout(() => $('.sessc', $('#v-hoy'))?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }), 80);

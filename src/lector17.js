@@ -1,10 +1,17 @@
 // Lector (tanda 17b): abrir al azar, solo lo subrayado, preguntas abiertas, página del papel, nombres para los colores,
 // «Saber más» (Wikipedia), lectura fácil, sacudir para pausar, atenuación para dormir, marcadores con nombre y búsqueda sin spoilers.
-import { S, saveBook } from './state.js';
+import { S, saveBook, persistBook } from './state.js';
 import { $, $$, esc, toast, openSheet, closeSheet } from './ui.js';
 
 export const ITEMS = [['l17libros', 'Cambiar a otro libro abierto'], ['l17tam', 'Encontrar mi tamaño de letra'], ['l17azar', 'Abrir en un punto al azar'], ['l17sub', 'Solo lo subrayado'], ['l17preg', 'Mis preguntas abiertas'], ['l17papel', 'Página del papel'], ['l17cnom', 'Ponerle nombre a los colores'], ['l17fac', 'Lectura fácil (activar o quitar)']];
 const COLS = { amarillo: '#F2C94C', verde: '#7BC47F', azul: '#7FB2F0', rosa: '#F29AB8' };
+
+// Menú ⋯ en grupos, con una frase corta por opción.
+const MENU = { rToc: ['menu', 'Capítulos', 'con lo que dura cada uno'], rSearch: ['search', 'Buscar en el libro', 'con resultados por capítulo'], l17azar: ['quote', 'Abrir al azar', 'con botón para volver'], l17libros: ['quote', 'Cambiar de libro', 'entre tus lecturas abiertas'],
+  rNotes: ['quote', 'Subrayados y notas', 'todo lo que marcaste'], l17sub: ['quote', 'Solo lo subrayado', 'tus pasajes, en orden'], l17preg: ['quote', 'Preguntas abiertas', 'las que dejaste pendientes'], l17cnom: ['quote', 'Nombrar los colores', 'amarillo = importante…'], l17papel: ['quote', 'Página del papel', 'equivalencia con la edición impresa'],
+  rListen: ['phones', 'Escuchar en voz alta', 'con voz natural'], l17tam: ['quote', 'Mi tamaño de letra', 'cinco muestras para elegir'], l17fac: ['quote', 'Lectura fácil', 'más espacio entre letras'], l18solo: ['quote', 'Solo texto', 'esconde todo menos la página'] };
+const GRUPOS = [['Moverme', ['rToc', 'rSearch', 'l17azar', 'l17libros']], ['Estudiar', ['rNotes', 'l17sub', 'l17preg', 'l17cnom', 'l17papel']], ['Escuchar y leer', ['rListen', 'l17tam', 'l17fac', 'l18solo']]];
+export const menuHtml = (ic, hayPapel) => GRUPOS.map(([g, ids]) => `<div class="gh">${g}</div>` + ids.filter(id => id !== 'l17papel' || hayPapel).map(id => `<button role="menuitem" data-a="${id}">${ic(MENU[id][0])}<span class="mt"><b>${MENU[id][1]}</b><small>${MENU[id][2]}</small></span></button>`).join('')).join('');
 
 export const esRtl = (book, rendition) => { try { return (rendition.settings?.direction || book.packaging?.metadata?.direction || book.package?.metadata?.direction) === 'rtl'; } catch { return false; } };
 export const swapRtl = m => { const x = { sig: 'ant', ant: 'sig' }; return Object.fromEntries(Object.entries(m).map(([k, v]) => [k, x[v] || v])); };
@@ -36,7 +43,7 @@ export function iniciar(c) {
   if (prefs.facil) setTimeout(facil, 600);
 
   /* ---- ajustes rápidos (botón Aa): un solo lugar para letra, fondo, espacio, modo y brillo ---- */
-  let rq = null;
+  let rq = null; const q0 = c.q;
   const cierraRq = () => { rq?.remove(); rq = null; };
   const rapido = () => {
     if (rq) return cierraRq();
@@ -51,6 +58,8 @@ export function iniciar(c) {
       <div class="rq-r"><span>Interlineado</span>${seg('lh2', [[13, 'Junto'], [16, 'Normal'], [20, 'Amplio']], lh <= 14 ? 13 : lh >= 18 ? 20 : 16)}</div>
       <div class="rq-r"><span>Márgenes</span>${seg('mg2', [[4, 'Estrechos'], [14, 'Medios'], [30, 'Anchos']], mar <= 8 ? 4 : mar >= 22 ? 30 : 14)}</div>
       <div class="rq-r"><span>Modo</span>${seg('md', [['pag', 'Páginas'], ['cont', 'Desplazar']], q.cont ? 'cont' : 'pag')}</div>
+      <div class="rq-r"><span>Pantalla</span>${seg('sol', [['n', 'Normal'], ['s', 'Solo texto']], prefs.solo ? 's' : 'n')}</div>
+      ${b.est ? '<div class="rq-r"><span>Estilo</span><div><div class="mu" style="font-size:12px;opacity:.75">Este libro usa su propio estilo.</div><button type="button" data-rst>↺ Volver al estilo general</button></div></div>' : ''}
       <div class="rq-r"><span>Brillo</span><input type="range" id="rq-br" min="20" max="100" value="${br}" aria-label="Brillo"></div>
       <button type="button" class="rq-mas" data-mas>Más ajustes: voz, comodidad, gestos…</button>`;
     root.appendChild(rq);
@@ -58,6 +67,8 @@ export function iniciar(c) {
       const t = e.target.closest('button'); if (!t) return;
       const press = k => $$(`[data-${k}]`, rq).forEach(x => x.setAttribute('aria-pressed', x === t));
       if (t.dataset.cerrar !== undefined) return cierraRq();
+      if (t.dataset.rst !== undefined) { delete b.est; persistBook(b).then(() => { toast('Listo: vuelve el estilo general'); cierraRq(); q.recarga(); }); return; }
+      if (t.dataset.sol) { const on = t.dataset.sol === 's'; setPref('solo', on); prefs.solo = on; aplicaSolo(); press('sol'); if (on) toast('Solo texto: toca arriba para ver el menú'); return; }
       if (t.dataset.mas !== undefined) { cierraRq(); return q.abrirOpt(); }
       if (t.dataset.sz) { const n = Math.max(70, Math.min(220, q.getFsz() + +t.dataset.sz)); q.setFsz(n); $('#rq-fsz', rq).textContent = n + ' %'; }
       else if (t.dataset.th2) { q.applyTheme(t.dataset.th2); press('th2'); }
@@ -71,7 +82,22 @@ export function iniciar(c) {
     setTimeout(() => root.addEventListener('pointerdown', function fuera(e) { if (!rq) return root.removeEventListener('pointerdown', fuera); if (!e.target.closest('.rq17,#rOpt')) { cierraRq(); root.removeEventListener('pointerdown', fuera); } }), 0);
   };
 
+  /* ---- solo texto ---- */
+  const aplicaSolo = () => root.classList.toggle('solo18', !!prefs.solo);
+  aplicaSolo();
+  const destello = (x, y) => { const w = $('.vwrap', root); if (!w) return; const d = document.createElement('i'); d.className = 'dot18'; d.style.left = x + 'px'; d.style.top = y + 'px'; w.appendChild(d); setTimeout(() => d.remove(), 520); };
+  const tutorial = () => {
+    const w = $('.vwrap', root); if (!w || w.querySelector('.tut18')) return;
+    const t = document.createElement('div'); t.className = 'tut18';
+    t.innerHTML = '<div class="z" style="left:0;top:14%;width:30%;bottom:10%;background:#5a78c88c"><b>Volver</b><small>izquierda</small></div><div class="z" style="left:30%;top:14%;right:0;bottom:10%;background:#2E8B7A73"><b>Avanzar</b><small>derecha</small></div><div class="z" style="left:0;top:0;right:0;height:14%;background:#E0A23Bb3"><b>Menú</b></div><div class="z" style="left:0;bottom:0;right:0;height:10%;background:#E0A23Bb3"><b>Avance</b></div><div class="ok"><b>Toca para entender</b></div>';
+    w.appendChild(t); const f = () => t.remove(); t.onclick = f; setTimeout(f, 9000);
+  };
+  const flush = () => { if (document.visibilityState === 'hidden') persistBook(b); };
+  document.addEventListener('visibilitychange', flush); addEventListener('pagehide', flush);
+  if ((b.r || 0) > 1) setTimeout(() => toast(`Sigues en la pág. ${b.r}`), 1400);
+
   const acciones = {
+    l18solo() { const on = !prefs.solo; setPref('solo', on); prefs.solo = on; aplicaSolo(); toast(prefs.solo ? 'Solo texto: toca arriba para ver el menú' : 'Se vuelve a ver todo'); },
     l17libros() {
       const l = S.books.filter(x => x.id !== b.id && x.hasFile && x.f !== 'Audio' && (x.s === 'leyendo' || x.abierto)).sort((x, y) => (y.abierto || 0) - (x.abierto || 0)).slice(0, 8);
       const o = openSheet(`<h3>Cambiar de libro</h3><div class="sub">Tu avance en «${esc(b.t)}» ya queda guardado.</div><div style="display:grid;gap:6px;margin-top:12px;max-height:60vh;overflow:auto">${l.map(x => `<button data-id="${x.id}" class="rowi" style="text-align:left;border:0;border-radius:12px;padding:10px 12px;background:rgba(127,127,127,.16);color:inherit"><b>${esc(x.t)}</b><div class="small" style="opacity:.7">${esc(x.a || '')} · ${Math.round((x.progress || 0) * 100)} %</div></button>`).join('') || '<div class="sub">No hay otros libros abiertos con archivo.</div>'}</div><div class="row" style="margin-top:12px"><button class="btn ghost" data-x>Cerrar</button></div>`);
@@ -111,7 +137,7 @@ export function iniciar(c) {
       const o = openSheet(`<h3>Qué significa cada color</h3><div class="sub">Por ejemplo: amarillo = importante, azul = duda. El nombre aparece al elegir el color.</div>${Object.keys(COLS).map(k => `<label style="display:flex;gap:10px;align-items:center;margin-top:10px"><i style="width:22px;height:22px;border-radius:50%;background:${COLS[k]};flex:none"></i><input data-k="${k}" value="${esc((prefs.cnom || {})[k] || '')}" placeholder="${k}" maxlength="20" style="flex:1"></label>`).join('')}<div class="row" style="margin-top:16px"><button class="btn" id="l17g">Guardar</button><button class="btn ghost" data-x>Cancelar</button></div>`);
       $('#l17g', o).onclick = () => { const m = {}; $$('[data-k]', o).forEach(i => { if (i.value.trim()) m[i.dataset.k] = i.value.trim(); }); setPref('cnom', m); prefs.cnom = m; closeSheet(); toast('Nombres guardados'); };
     },
-    l17fac() { setPref('facil', !prefs.facil); prefs.facil = !prefs.facil; facil(); toast(prefs.facil ? 'Lectura fácil: más espacio entre letras y palabras' : 'Lectura fácil desactivada'); },
+    l17fac() { const on = !prefs.facil; setPref('facil', on); prefs.facil = on; facil(); toast(prefs.facil ? 'Lectura fácil: más espacio entre letras y palabras' : 'Lectura fácil desactivada'); },
   };
 
   /* ---- sacudir para pausar ---- */
@@ -140,8 +166,8 @@ export function iniciar(c) {
 
   return {
     accion: id => acciones[id]?.(),
-    rapido,
-    destroy: () => { cierraRq(); removeEventListener('devicemotion', motion); clearInterval(at); vel?.remove(); },
+    rapido, destello, tutorial,
+    destroy: () => { cierraRq(); document.removeEventListener('visibilitychange', flush); removeEventListener('pagehide', flush); removeEventListener('devicemotion', motion); clearInterval(at); vel?.remove(); },
     futuro: cfi => { const p = pct(cfi); return p != null && p > (b.progress || 0) + .01; },
     marcadorNombre: (m, cb) => pide('Nombre del marcador', m.nom, 'Ej.: el discurso del final', v => { if (v) m.nom = v; else delete m.nom; cb(); }),
     saberMas: async txt => {

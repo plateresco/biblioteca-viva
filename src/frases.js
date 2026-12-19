@@ -8,7 +8,7 @@ import { abrirExportar } from './exportar.js';
 import { abrirRepaso, pendientes } from './repaso.js';
 
 export const HL = { amarillo: 'rgba(242,201,76,.6)', verde: 'rgba(123,196,127,.55)', azul: 'rgba(127,178,240,.55)', rosa: 'rgba(242,154,184,.6)' };
-let tpl = 'papel', qtext = '', qbook = '', qtag = '';
+let tpl = 'papel', qtext = '', qbook = '', qtag = '', qcol = '';
 export const setEtiqueta = t => { qtag = t || ''; };
 const STOP = new Set('que los las una unos unas del con por para como pero más mas sus este esta esto estos estas ese esa eso fue era ser son han hay muy sin sobre entre cuando donde quien todo toda todos todas cada otro otra tiene tenía había habrá había hasta desde porque aunque también tambien cuyo aquel aquella'.split(' '));
 export const etiquetasDe = n => n.tags || [];
@@ -26,13 +26,14 @@ export function sugeridas(n) {
 export function drawFrases(ctx) {
   const v = $('#v-fr'), all = S.notes.filter(n => !n._oculta).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const books = [...new Set(all.map(n => n.bookId))].map(id => byId(id)).filter(Boolean);
-  const f = all.filter(n => (!qtext || n.text.toLowerCase().includes(qtext.toLowerCase()) || etiquetasDe(n).some(t => t.includes(qtext.toLowerCase()))) && (!qbook || String(n.bookId) === qbook) && (!qtag || etiquetasDe(n).includes(qtag)));
+  const f = all.filter(n => (!qtext || n.text.toLowerCase().includes(qtext.toLowerCase()) || etiquetasDe(n).some(t => t.includes(qtext.toLowerCase()))) && (!qcol || n.color === qcol) && (!qbook || String(n.bookId) === qbook) && (!qtag || etiquetasDe(n).includes(qtag)));
   const tags = todasEtiquetas();
   const dayQ = all.length ? all[S.ui.qi % all.length] : null;
   v.innerHTML = `<div class="apphead"><div><h2>Mis frases</h2><div class="sub">${all.length} ${all.length === 1 ? 'frase guardada' : 'frases guardadas'}</div></div><div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end">${all.length ? `<button class="btn ghost" id="exq">Exportar</button>` : ''}${pendientes().length >= 1 && all.length >= 3 ? `<button class="btn ghost" id="rpq">Repasar</button>` : ''}${window.AndroidApp?.escanearPagina ? `<button class="btn ghost" id="scp">${ic('camera')}Escanear</button>` : ''}<button class="btn" id="nq">${ic('plus')}Nueva</button></div></div><div class="pad">
    ${all.length ? `<div class="fbar2"><input id="qs" type="search" value="${esc(qtext)}" placeholder="Buscar en frases, libros y etiquetas" aria-label="Buscar en tus frases"><button class="iconbtn" id="qaj" aria-label="Ajustes de la lista">${ic('menu')}${tpl !== 'papel' || qbook ? '<i class="fdot" style="position:absolute;top:6px;right:6px"></i>' : ''}</button></div>
    ${tags.length ? `<div class="row" id="qtg" style="gap:6px;padding:0 18px 10px;overflow-x:auto;flex-wrap:nowrap"><button class="chip" data-tg="" aria-pressed="${!qtag}">Todas</button>${tags.map(([t, c]) => `<button class="chip" data-tg="${esc(t)}" aria-pressed="${qtag === t}">#${esc(t)} <em>${c}</em></button>`).join('')}</div>` : ''}
-   ${(qtext || qbook || qtag) ? `<div class="sub" style="padding:0 18px 8px">${f.length} de ${pl(all.length, 'frase', 'frases')}</div>` : ''}
+   ${all.length ? `<div class="row" id="qcol" style="gap:10px;padding:0 18px 10px;align-items:center">${Object.keys(HL).map(c => `<button class="cdot18" data-c="${c}" style="background:${HL[c]}" aria-pressed="${qcol === c}" aria-label="Solo color ${c}"></button>`).join('')}${qcol ? '<button class="chip" data-c="">Todos los colores</button>' : ''}</div>` : ''}
+   ${(qtext || qbook || qtag || qcol) ? `<div class="sub" style="padding:0 18px 8px">${f.length} de ${pl(all.length, 'frase', 'frases')}</div>` : ''}
    <div class="masonry" id="quotes">${f.map(n => card(n)).join('') || `<div class="note">Ninguna frase coincide con tu búsqueda.</div>`}</div>`
    : `<div class="card onb">${ilustVacia()}<h3>Aún no tienes frases</h3><div class="sub">Mientras lees un EPUB, selecciona un texto y elige un color: queda subrayado y aparece aquí. También puedes escribir frases de libros de papel con «Nueva».</div></div>`}
   </div>`;
@@ -44,6 +45,7 @@ export function drawFrases(ctx) {
   $('#nq', v).onclick = () => newQuote(ctx);
   $('#exq', v)?.addEventListener('click', () => abrirExportar(qbook ? +qbook : null));
   $('#rpq', v)?.addEventListener('click', () => abrirRepaso(qtag));
+  $$('#qcol [data-c]', v).forEach(b => b.onclick = () => { qcol = qcol === b.dataset.c ? '' : b.dataset.c; drawFrases(ctx); });
   $$('#qtg [data-tg]', v).forEach(b => b.onclick = () => { qtag = b.dataset.tg; drawFrases(ctx); });
   $('#scp', v)?.addEventListener('click', () => escanearPagina());
   $('#qaj', v)?.addEventListener('click', () => {

@@ -1128,3 +1128,56 @@ body.haysel #v-lib{padding-bottom:150px}
 .rq17 .rq-sz{display:flex;align-items:center;gap:12px}.rq17 .rq-sz b{min-width:54px;text-align:center}
 .rq17 input[type=range]{width:100%}
 .rq17 .rq-mas{text-align:center;background:none;border:1px solid rgba(127,127,127,.4)}
+
+/* tanda 18: lector */
+.rmenu .gh{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;opacity:.6;padding:8px 14px 2px;font-weight:700}
+.rmenu .mt{display:grid;gap:1px}.rmenu .mt b{font-size:14px}.rmenu .mt small{font-size:11.5px;opacity:.65;font-weight:500}
+.rmenu{max-height:calc(100% - 110px);overflow:auto;min-width:240px}
+.savebar{flex-wrap:wrap;max-width:94%;justify-content:center}
+.dot18{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:color-mix(in srgb,var(--accent,#2E8B7A) 45%,transparent);pointer-events:none;z-index:9;animation:d18 .5s ease-out forwards}
+@keyframes d18{from{transform:scale(.3);opacity:1}to{transform:scale(1.5);opacity:0}}
+.tut18{position:absolute;inset:0;z-index:30;color:#fff;cursor:pointer}
+.tut18 .z{position:absolute;display:grid;place-content:center;text-align:center;font-size:15px;gap:2px}.tut18 .z small{font-size:11px;opacity:.85}
+.tut18 .ok{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000b;border-radius:14px;padding:10px 16px;font-size:13px}
+#reader.solo18 .rmini{display:none}
+.rmini{font-size:10.5px!important;height:18px!important;line-height:18px!important;letter-spacing:.06em!important}
+@media (prefers-reduced-motion:reduce){.dot18{animation:none;opacity:0}}
+
+/* tanda 18: biblioteca */
+.act18{display:flex;gap:6px;flex-wrap:wrap;padding:2px 20px 8px}
+.act18 .chip{font-size:12px}
+.av18{display:flex;gap:12px;align-items:center;margin:4px 20px 10px;padding:12px 14px;border-radius:16px;background:var(--surface2,rgba(127,127,127,.12));border:1px solid var(--line,rgba(127,127,127,.3))}
+.av18>div{flex:1;min-width:0}.av18 .ic18{font-size:22px}
+.ctx18{position:fixed;z-index:90;min-width:210px;background:var(--surface,#1E2A30);color:var(--ink,#E6ECEA);border:1px solid var(--line,#2c3a40);border-radius:16px;padding:6px;box-shadow:0 16px 36px -10px #000c;display:grid;gap:1px;animation:ctx18 .14s ease-out}
+.ctx18 .ct{padding:8px 12px 6px;font-size:12px;opacity:.75;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctx18 button{text-align:left;border:0;background:none;color:inherit;font:600 14px var(--fb,system-ui);padding:11px 12px;border-radius:10px;min-height:44px}
+.ctx18 button:active{background:rgba(127,127,127,.2)}
+@keyframes ctx18{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+.mos18{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:44px;height:44px;border-radius:8px;overflow:hidden;flex:none}.mos18 i{display:block}
+.crow{align-items:center}
+/* portadas generadas */
+.cover:not(.img){background-image:linear-gradient(160deg,rgba(255,255,255,.12),rgba(0,0,0,.35)),linear-gradient(90deg,rgba(0,0,0,.3),rgba(255,255,255,.1) 8%,transparent 14%)}
+.cover:not(.img) b{font-family:var(--fd,Georgia,serif);font-weight:400;letter-spacing:.01em;text-wrap:balance}
+
+/* tanda 18: Hoy y Cifras */
+.desc18{display:flex;gap:12px;align-items:center}.desc18 .ic18,.sug18 .ic18{font-size:24px}
+.frase18{margin-bottom:12px}.fr18{font:400 21px/1.25 var(--fd,Georgia,serif);text-wrap:balance}.fr18 b{color:var(--accent,#62B7AB);font-weight:400}
+.sug18{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* tanda 18: ficha y frases */
+.tabs18{display:flex;gap:6px;margin:0 0 14px;padding:3px;border-radius:99px;background:var(--surface2,rgba(127,127,127,.14))}
+.tabs18 button{flex:1;border:0;background:none;color:inherit;font:700 13px var(--fb,system-ui);padding:10px 8px;border-radius:99px;min-height:44px;opacity:.75}
+.tabs18 button[aria-selected=true]{background:var(--accent,#62B7AB);color:var(--accent-ink,#0B1613);opacity:1}
+.cierre18{display:grid;gap:8px;text-align:center;justify-items:center}.cierre18 input{width:100%;text-align:center}
+.cierre18 .ic18{font-size:34px}
+.cdot18{width:30px;height:30px;border-radius:50%;border:2px solid transparent;padding:0}.cdot18[aria-pressed=true]{border-color:var(--accent,#62B7AB);box-shadow:0 0 0 2px var(--bg,#111) inset}
+
+/* tanda 18: sistema y accesibilidad */
+.tab{position:relative}
+.bd18{position:absolute;top:4px;left:calc(50% + 8px);min-width:16px;height:16px;border-radius:8px;background:#E0A23B;color:#1b1305;font:800 10px/16px var(--fb,system-ui);padding:0 4px;text-align:center;font-style:normal}
+.bd18.dt{min-width:0;width:9px;height:9px;padding:0;top:6px}
+.pasos18{text-align:left;margin:14px auto 0;max-width:300px;padding-left:20px;display:grid;gap:6px;font-size:14px}
+.iconbtn,.chip,.close,.mstar{min-width:44px;min-height:44px}
+.chip{display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible,[role=button]:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent,#62B7AB);outline-offset:2px}
+.sub,.small,.mu{color:var(--muted)}

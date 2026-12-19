@@ -8,6 +8,7 @@ import { abrirAnio, resumenAnio } from './anio.js';
 import { htmlMasCifras, bindMasCifras } from './cifras2.js';
 import { html16, bind16 } from './cifras16.js';
 import { html17, bind17 } from './tanda17.js';
+import { fraseCifras } from './hoy18.js';
 
 export function drawStats() {
   const v = $('#v-stats'), mes = S.ui.statsMode === 'mes', now = new Date(), yr = now.getFullYear();
@@ -34,6 +35,7 @@ export function drawStats() {
   const hrs = hourHistogram(), hmax = Math.max(...hrs), best = hmax ? hrs.indexOf(hmax) : -1;
 
   v.innerHTML = `<div class="apphead"><div><h2>Mis cifras</h2><div class="sub">Páginas, constancia y metas</div></div></div><div class="pad">
+   ${fraseCifras()}
    <div class="tiles"><div class="tile"><b>${fmt(byMonth[now.getMonth()])}</b><span>páginas en ${MES[now.getMonth()]}.</span></div><div class="tile"><b>${fmt(byYear[yr] || 0)}</b><span>páginas en ${yr}</span></div>
     <div class="tile"><b>${ys.books}</b><span>libros leídos en ${yr}</span></div><div class="tile"><b>${st} ${st === 1 ? 'día' : 'días'}</b><span>racha actual · mejor ${bestStreak()}</span></div></div>
    <div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px"><div><h3>Tu año leyendo</h3><div class="sub">${pl(fmt(totalYear), 'página', 'páginas')} en ${pl(activeDays, 'día', 'días')} de lectura</div></div></div>

@@ -100,7 +100,7 @@ export function iniciarPulsacion(v) {
     const sx = e.clientX, sy = e.clientY, id = +el.dataset.id;
     const fin = () => { clearTimeout(t); removeEventListener('pointerup', fin); removeEventListener('pointercancel', fin); removeEventListener('pointermove', mv); };
     const mv = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 9) fin(); };
-    const t = setTimeout(() => { fin(); largo = true; entrarSeleccion(id); }, 480);
+    const t = setTimeout(() => { fin(); largo = true; import('./biblio18.js').then(m => m.menuLibro(id, sx, sy)); }, 480);
     addEventListener('pointerup', fin); addEventListener('pointercancel', fin); addEventListener('pointermove', mv);
   });
   v.addEventListener('click', e => { if (largo) { largo = false; e.stopPropagation(); e.preventDefault(); } }, true);
