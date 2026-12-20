@@ -243,6 +243,8 @@ export async function openReader(id, cfiTarget) {
   const marcaDe = loc => { try { const c = new ePub.CFI(); return marks().find(m => c.compare(m.cfi, loc.start.cfi) >= 0 && c.compare(m.cfi, loc.end.cfi) <= 0); } catch { return null; } };
   const pintaMark = loc => { try { loc = loc && loc.start ? loc : rendition.currentLocation(); const on = !!(loc?.start && marcaDe(loc)); $('#rMark', root).setAttribute('aria-pressed', String(on)); $('#rRib', root).classList.toggle('on', on); } catch { } };
   rendition.on('relocated', pintaMark);
+  import('./margen20.js').then(m => m.iniciarMargen({ root, rendition, book, b })).catch(() => { });
+  setTimeout(() => import('./glosario.js').then(m => m.prepararDiccionario(b)).catch(() => { }), 20000);
   $('#rMark', root).onclick = async () => {
     let loc = null; try { loc = rendition.currentLocation(); } catch { }
     if (!loc?.start) return toast('Espera a que cargue la página');

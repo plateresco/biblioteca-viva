@@ -73,3 +73,25 @@ export function repasarGlosario() {
   pinta();
 }
 export async function quitarPalabra(id) { S.meta.gloss = gl().filter(w => w.id !== id); await saveMeta(); }
+
+/* Diccionario del libro: con conexión, la app va guardando sola las definiciones de las palabras menos comunes del libro,
+   para que después se puedan consultar sin internet. Una vez por libro, despacio y en segundo plano. */
+export async function prepararDiccionario(b) {
+  if (!b || b.dicListo || !navigator.onLine || b.f !== 'EPUB' || !b.hasFile) return 0;
+  b.dicListo = Date.now();
+  try {
+    const db = await import('./db.js'), r = await db.get('idx', b.id); if (!r?.items?.length) { b.dicListo = 0; return 0; }
+    const cuenta = new Map(), mayus = new Set();
+    for (const it of r.items) for (const m of (it.x || '').matchAll(/\p{L}{8,}/gu)) { const p = m[0], k = p.toLowerCase(); cuenta.set(k, (cuenta.get(k) || 0) + 1); if (p[0] !== k[0]) mayus.add(k); }
+    const raras = [...cuenta].filter(([k, c]) => c <= 3 && !mayus.has(k) && !cacheDe(k) && !/(mente|ando|iendo)$/.test(k)).map(x => x[0]);
+    for (let i = raras.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [raras[i], raras[j]] = [raras[j], raras[i]]; }
+    let hechas = 0;
+    for (const w of raras.slice(0, 70)) {
+      if (!navigator.onLine) break;
+      const d = await buscarSignificado0(w); if (d === undefined) break;           // sin respuesta: se detiene
+      if (d) { cacheGuarda(w, d); hechas++; }
+      await new Promise(z => setTimeout(z, 450));
+    }
+    const { saveBook } = await import('./state.js'); await saveBook(b); return hechas;
+  } catch { return 0; }
+}

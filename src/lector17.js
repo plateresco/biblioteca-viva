@@ -58,6 +58,7 @@ export function iniciar(c) {
       <div class="rq-r"><span>Interlineado</span>${seg('lh2', [[13, 'Junto'], [16, 'Normal'], [20, 'Amplio']], lh <= 14 ? 13 : lh >= 18 ? 20 : 16)}</div>
       <div class="rq-r"><span>Márgenes</span>${seg('mg2', [[4, 'Estrechos'], [14, 'Medios'], [30, 'Anchos']], mar <= 8 ? 4 : mar >= 22 ? 30 : 14)}</div>
       <div class="rq-r"><span>Modo</span>${seg('md', [['pag', 'Páginas'], ['cont', 'Desplazar']], q.cont ? 'cont' : 'pag')}</div>
+      <div class="rq-r"><span>Notas al margen</span>${seg('mg', [['s', 'Ver'], ['n', 'Ocultar']], prefs.margen === false ? 'n' : 's')}</div>
       <div class="rq-r"><span>Pantalla</span>${seg('sol', [['n', 'Normal'], ['s', 'Solo texto']], prefs.solo ? 's' : 'n')}</div>
       ${b.est ? '<div class="rq-r"><span>Estilo</span><div><div class="mu" style="font-size:12px;opacity:.75">Este libro usa su propio estilo.</div><button type="button" data-rst>↺ Volver al estilo general</button></div></div>' : ''}
       <div class="rq-r"><span>Brillo</span><input type="range" id="rq-br" min="20" max="100" value="${br}" aria-label="Brillo"></div>
@@ -68,6 +69,7 @@ export function iniciar(c) {
       const press = k => $$(`[data-${k}]`, rq).forEach(x => x.setAttribute('aria-pressed', x === t));
       if (t.dataset.cerrar !== undefined) return cierraRq();
       if (t.dataset.rst !== undefined) { delete b.est; persistBook(b).then(() => { toast('Listo: vuelve el estilo general'); cierraRq(); q.recarga(); }); return; }
+      if (t.dataset.mg) { const on = t.dataset.mg === 's'; setPref('margen', on); prefs.margen = on; press('mg'); dispatchEvent(new Event('resize')); return; }
       if (t.dataset.sol) { const on = t.dataset.sol === 's'; setPref('solo', on); prefs.solo = on; aplicaSolo(); press('sol'); if (on) toast('Solo texto: toca arriba para ver el menú'); return; }
       if (t.dataset.mas !== undefined) { cierraRq(); return q.abrirOpt(); }
       if (t.dataset.sz) { const n = Math.max(70, Math.min(220, q.getFsz() + +t.dataset.sz)); q.setFsz(n); $('#rq-fsz', rq).textContent = n + ' %'; }
