@@ -66,11 +66,12 @@ export const copiasLocales = async () => (await db.get('meta', 'copias'))?.v || 
 export async function copiaSemanal() {
   if (P.copiaSem === false || !S.books.length) return;
   const l = await copiasLocales(); if (l[0] && Date.now() - l[0].at < 7 * 864e5) return;
-  l.unshift({ at: Date.now(), n: S.books.length, json: JSON.stringify(construirCopia()) }); await db.put('meta', { key: 'copias', v: l.slice(0, 4) });
+  const json = JSON.stringify(construirCopia()); let ok = false; try { const r = JSON.parse(json); ok = r.app === 'biblioteca-viva' && r.books.length === S.books.length && r.notes.length === S.notes.length; } catch { }
+  l.unshift({ at: Date.now(), n: S.books.length, nt: S.notes.length, ok, json }); await db.put('meta', { key: 'copias', v: l.slice(0, 4) });
 }
 export async function abrirCopias() {
   const l = await copiasLocales();
-  const o = openSheet(`<h3>Copias en este teléfono</h3><div class="sub">Se guarda una por semana (las últimas cuatro). «Recuperar» trae de vuelta lo que falte o se haya perdido; no borra lo que tienes ahora.</div><div style="display:grid;gap:8px;margin-top:12px">${l.length ? l.map((c, i) => `<div class="rowi" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface2,rgba(127,127,127,.12));border-radius:12px;padding:9px 12px"><span>${new Date(c.at).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })} · ${c.n} libros</span><button class="btn ghost" data-r="${i}">Recuperar</button></div>`).join('') : '<div class="sub">Aún no hay copias: se hace la primera esta semana.</div>'}</div><div class="row" style="margin-top:14px"><button class="btn" data-x>Listo</button></div>`);
+  const o = openSheet(`<h3>Copias en este teléfono</h3><div class="sub">Se guarda una por semana (las últimas cuatro). «Recuperar» trae de vuelta lo que falte o se haya perdido; no borra lo que tienes ahora.</div><div style="display:grid;gap:8px;margin-top:12px">${l.length ? l.map((c, i) => `<div class="rowi" style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface2,rgba(127,127,127,.12));border-radius:12px;padding:9px 12px"><span>${new Date(c.at).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })} · ${c.n} libros${c.ok ? ' · verificada ✓' : ''}</span><button class="btn ghost" data-r="${i}">Recuperar</button></div>`).join('') : '<div class="sub">Aún no hay copias: se hace la primera esta semana.</div>'}</div><div class="row" style="margin-top:14px"><button class="btn" data-x>Listo</button></div>`);
   o.querySelectorAll('[data-r]').forEach(b => b.onclick = async () => { try { const r = await importJSON(new File([l[+b.dataset.r].json], 'copia.json', { type: 'application/json' })); closeSheet(); toast(`Recuperé ${r.books} libros y ${r.notes} frases`); } catch { toast('No pude leer esa copia'); } });
 }
 

@@ -1214,3 +1214,8 @@ html[data-mano=si] #reader.ui-t.ui-b .rfoot{transform:translateY(-62px)}
 .col20 .chip{flex:none;display:inline-flex;align-items:center;gap:6px}
 .cd20{width:10px;height:10px;border-radius:50%;display:inline-block}
 .cdot20{flex:none;width:26px;height:26px;min-width:26px;min-height:26px;border-radius:50%;border:2px dashed var(--line,#5a6a66);padding:0}
+
+/* tanda 22 */
+.q22{position:absolute;left:12px;right:12px;top:58px;z-index:9;background:var(--rb,#1E2A30);color:var(--rf,#E6ECE9);border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:0 12px 26px -10px #000c;display:grid;gap:3px}
+.q22 small{opacity:.65}.q22.ap22{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.sug22{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);z-index:9;border:0;border-radius:99px;padding:9px 16px;background:#F2C94C;color:#1b1305;font:700 12.5px var(--fb,system-ui);box-shadow:0 8px 18px -8px #000a}

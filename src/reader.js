@@ -1,4 +1,5 @@
 import { cierreLibro } from './tanda13.js';
+import * as L22 from './lector22.js';
 import ePub from 'epubjs';
 import lit4 from '@fontsource/literata/files/literata-latin-400-normal.woff2?url';
 import lit4i from '@fontsource/literata/files/literata-latin-400-italic.woff2?url';
@@ -163,6 +164,7 @@ export async function openReader(id, cfiTarget) {
   const guardaP = () => { if (!prefs.perfil) return; const f = perfiles()[prefs.perfil]; f.th = root.dataset.theme; f.fsz = fsz; f.dim = prefs.dim || 0; setPref('perfiles', prefs.perfiles); };
   if (prefs.perfAuto) { const h = new Date().getHours(), meta = (h >= 20 || h < 6) ? 'noche' : 'dia'; if (prefs.perfAutoVez !== meta) { poneP(meta); setPref('perfAutoVez', meta); root.dataset.theme = prefs.theme; } }
   if (prefs.autoNoche && horaNoche() && root.dataset.theme !== 'night') root.dataset.theme = 'warm';
+  const apre22 = L22.aprende(prefs, root);
   var fsz = prefs.fsz || 110;
   let autoPausa = false, ntAbierta = 0, lastAct = Date.now(), enPausa = false, idxCap = null, rzT = 0;
   const toca = () => { lastAct = Date.now(); enPausa = false; };
@@ -243,6 +245,7 @@ export async function openReader(id, cfiTarget) {
   const marcaDe = loc => { try { const c = new ePub.CFI(); return marks().find(m => c.compare(m.cfi, loc.start.cfi) >= 0 && c.compare(m.cfi, loc.end.cfi) <= 0); } catch { return null; } };
   const pintaMark = loc => { try { loc = loc && loc.start ? loc : rendition.currentLocation(); const on = !!(loc?.start && marcaDe(loc)); $('#rMark', root).setAttribute('aria-pressed', String(on)); $('#rRib', root).classList.toggle('on', on); } catch { } };
   rendition.on('relocated', pintaMark);
+  const R22 = L22.iniciar22({ root, b, rendition, prefs, setPref, antes: apre22 });
   import('./margen20.js').then(m => m.iniciarMargen({ root, rendition, book, b })).catch(() => { });
   setTimeout(() => import('./glosario.js').then(m => m.prepararDiccionario(b)).catch(() => { }), 20000);
   $('#rMark', root).onclick = async () => {
@@ -443,7 +446,7 @@ export async function openReader(id, cfiTarget) {
     const m = document.createElement('div'); m.className = 'rmenu'; m.setAttribute('role', 'menu');
     m.innerHTML = L17m.menuHtml(ic, !!book.pageList?.pages?.length);
     root.appendChild(m);
-    m.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; m.remove(); if (/^l1[78]/.test(a)) return L17?.accion(a); $('#' + a, root).click(); };
+    m.onclick = e => { const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; m.remove(); if (a === 'l22res') return R22.resumen(); if (/^l1[78]/.test(a)) return L17?.accion(a); $('#' + a, root).click(); };
     setTimeout(() => root.addEventListener('click', function fuera(e) { if (!e.target.closest('.rmenu,#rMas')) { m.remove(); root.removeEventListener('click', fuera); } }), 0);
   };
   // La cabecera y la barra de avance salen por encima de la página solo cuando las llamas; se esconden solas.
@@ -541,6 +544,8 @@ export async function openReader(id, cfiTarget) {
       <label>Arrastrar por el borde derecho<select id="dgr"><option value="nada" ${(prefs.dragR || 'nada') === 'nada' ? 'selected' : ''}>Nada</option><option value="letra" ${prefs.dragR === 'letra' ? 'selected' : ''}>Cambia el tamaño de la letra</option><option value="brillo" ${prefs.dragR === 'brillo' ? 'selected' : ''}>Cambia el brillo</option></select></label>
       <button class="btn ghost" id="zver" type="button" style="color:inherit">Ver las zonas sobre la página</button></div>
     <label class="chk"><input type="checkbox" id="l17c-facil" ${prefs.facil ? 'checked' : ''}> Lectura fácil: más espacio entre letras y palabras</label>
+    <label class="chk"><input type="checkbox" id="l17c-aprende" ${prefs.aprende !== false ? 'checked' : ''}> Aprender mi luz y mi letra según la hora</label>
+    <label class="chk"><input type="checkbox" id="l17c-sugiere" ${prefs.sugiere !== false ? 'checked' : ''}> Proponer frases para guardar al terminar un capítulo</label>
     <label class="chk"><input type="checkbox" id="l17c-nospoil" ${prefs.nospoil ? 'checked' : ''}> Buscar sin spoilers (oculta lo que aún no has leído)</label>
     <label class="chk"><input type="checkbox" id="l17c-sacude" ${prefs.sacude !== false ? 'checked' : ''}> Sacudir el teléfono pausa la lectura en voz alta</label>
     <label class="chk"><input type="checkbox" id="l17c-atenua" ${prefs.atenua !== false ? 'checked' : ''}> Oscurecer poco a poco los últimos 5 minutos del temporizador de sueño</label>
@@ -653,7 +658,7 @@ export async function openReader(id, cfiTarget) {
     if (!selCfi) return;
     setPref('hl', color); lastColor = color;
     const nt = await saveNote({ bookId: b.id, title: `${b.t} · ${b.a}`, text: selText.slice(0, 600), cfi: selCfi, color, ...(comment ? { comment } : {}), ...(emo ? { emo } : {}), createdAt: Date.now() });
-    paint(selCfi, color, nt); try { selWin?.getSelection().removeAllRanges(); } catch { }
+    paint(selCfi, color, nt); import('./frases22.js').then(m => m.avisaParecida(nt)); try { selWin?.getSelection().removeAllRanges(); } catch { }
     selCfi = ''; hideSave(); toast(emo ? `Reacción ${emo} guardada` : comment ? 'Nota guardada' : 'Subrayado guardado en tus frases'); if (panel.dataset.k === 'notes' && !panel.hidden) $('#rNotes', root).click(), $('#rNotes', root).click();
   }
   rendition.on('selected', (cfiRange, contents) => {
@@ -888,7 +893,7 @@ export async function openReader(id, cfiTarget) {
   }, 5000);
   function close() {
     clearInterval(timeT); clearInterval(autoT); removeEventListener('resize', onRz); libroEst = null; try { fuenteURL && URL.revokeObjectURL(fuenteURL); } catch { } if (acc > flushed && !b.muestra) addTime(b.id, acc - flushed);
-    L17?.destroy(); stopTTS(); hideSave(); clearTimeout(saveT); persistBook(b); delete window.__lecturaAccion; pararAmb(); clearInterval(calT); try { AN?.teclasVolumen && AN.teclasVolumen(false); AN?.pantallaEncendida && AN.pantallaEncendida(false); } catch { } delete window.__volumen; if (prefs.dnd && AN?.noMolestar) { try { AN.noMolestar(false); } catch { } }
+    R22?.destroy(); try { L22.registra(prefs, root, fsz); } catch { } L17?.destroy(); stopTTS(); hideSave(); clearTimeout(saveT); persistBook(b); delete window.__lecturaAccion; pararAmb(); clearInterval(calT); try { AN?.teclasVolumen && AN.teclasVolumen(false); AN?.pantallaEncendida && AN.pantallaEncendida(false); } catch { } delete window.__volumen; if (prefs.dnd && AN?.noMolestar) { try { AN.noMolestar(false); } catch { } }
     document.removeEventListener('keyup', onKey);
     try { book.destroy(); } catch { }
     clearInterval(pieT); try { if (AN?.pantallaCompleta) { AN.pantallaCompleta(false); AN.orientacion('auto'); } } catch { }

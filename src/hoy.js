@@ -17,6 +17,8 @@ import { acentoLibro } from './diseno.js';
 import { extrasHoy } from './hoy16.js';
 import { descansoAuto, mensajeDescanso, sugerenciaHora, enlazaHoy18 } from './hoy18.js';
 import { hoy20, enlazaHoy20 } from './tanda20.js';
+import { hoyBiblio, enlazaHoyBiblio } from './biblio22.js';
+import { hoy22, enlazaHoy22 } from './hoy22.js';
 
 // Sesión de lectura manual (para libros de papel o audiolibros; con EPUB el lector mide el tiempo solo)
 const sess = { running: false, sec: 0, pages: 0, bookId: null, iv: null, show: false };
@@ -101,7 +103,7 @@ export function drawHoy(ctx) {
   $('#fo', v)?.addEventListener('click', abrirFoco);
   pintarSig(v, ctx, sugs);
   extrasHoy(v, ctx, () => drawHoy(ctx));
-  { const cont = v.querySelector('.hoy'), semc = cont?.querySelector('.semc'); if (cont && semc) { const t = document.createElement('div'); t.innerHTML = mensajeDescanso() + sugerenciaHora() + hoy20(); [...t.children].forEach(c => cont.insertBefore(c, semc.nextSibling)); enlazaHoy18(v, () => drawHoy(ctx)); enlazaHoy20(v, () => drawHoy(ctx)); } }
+  { const cont = v.querySelector('.hoy'), semc = cont?.querySelector('.semc'); if (cont && semc) { const t = document.createElement('div'); t.innerHTML = mensajeDescanso() + sugerenciaHora() + hoy20() + hoyBiblio() + hoy22(); [...t.children].forEach(c => cont.insertBefore(c, semc.nextSibling)); enlazaHoy18(v, () => drawHoy(ctx)); enlazaHoy20(v, () => drawHoy(ctx)); enlazaHoyBiblio(v, () => drawHoy(ctx)); enlazaHoy22(v, () => drawHoy(ctx)); } }
   descansoAuto().then(f => { if (f) { toast('Ayer fue tu día de descanso: la racha sigue'); drawHoy(ctx); } });
   ordenarHoy(v); iniciarTirar(v);
   plegarHoy(v);

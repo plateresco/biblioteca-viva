@@ -33,7 +33,7 @@ export function pintaInsignias() {
 export async function estadoCopia18(b) {
   const l = await copiasLocales(), u = l[0]?.at;
   const dias = u ? Math.floor((Date.now() - u) / 864e5) : null;
-  const txt = dias === null ? 'Aún no hay copia en este teléfono.' : dias === 0 ? 'Última copia: hoy.' : `Última copia: hace ${dias} ${dias === 1 ? 'día' : 'días'}.`;
+  const txt = (dias === null ? 'Aún no hay copia en este teléfono.' : dias === 0 ? 'Última copia: hoy.' : `Última copia: hace ${dias} ${dias === 1 ? 'día' : 'días'}.`) + (l[0]?.ok ? ' Verificada: se pudo abrir completa.' : '');
   const bien = dias !== null && dias <= 10;
   b.insertAdjacentHTML('afterbegin', `<div class="sc ${bien ? 'okk' : 'warnn'}"><div class="ico">${bien ? '✓' : '!'}</div><div><b>${bien ? 'Todo está respaldado' : 'Conviene hacer una copia'}</b><span>${txt} ${S.books.length} libros · ${S.notes.length} frases.</span></div></div>`);
 }

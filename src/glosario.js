@@ -89,7 +89,7 @@ export async function prepararDiccionario(b) {
     for (const w of raras.slice(0, 70)) {
       if (!navigator.onLine) break;
       const d = await buscarSignificado0(w); if (d === undefined) break;           // sin respuesta: se detiene
-      if (d) { cacheGuarda(w, d); hechas++; }
+      if (d) { cacheGuarda(w, d); hechas++; (b.dic = b.dic || []).push([w, String(d).slice(0, 200)]); }
       await new Promise(z => setTimeout(z, 450));
     }
     const { saveBook } = await import('./state.js'); await saveBook(b); return hechas;

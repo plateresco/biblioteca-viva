@@ -24,6 +24,7 @@ export function abrirPersonajes(b, todos = false) {
     <div class="row"><button class="btn" id="pna">Agregar personaje</button>${ocultos || todos ? `<button class="btn ghost" id="pnt">${todos ? 'Ocultar los que no aparecieron' : 'Mostrar todos'}</button>` : ''}</div>`);
   $$('.pjrow', o).forEach(x => x.onclick = () => editar(b, todosP.find(p => p.id === x.dataset.id), todos));
   $('#pna', o).onclick = () => editar(b, null, todos);
+  if (todosP.length > 1) { const bt = document.createElement('button'); bt.className = 'btn ghost'; bt.textContent = 'Dónde aparecen'; bt.onclick = () => { closeSheet(); import('./lector22.js').then(m => m.aparicionesSheet(b)); }; $('#pna', o).parentNode.appendChild(bt); }
   $('#pnt', o)?.addEventListener('click', () => { closeSheet(); abrirPersonajes(b, !todos); });
 }
 

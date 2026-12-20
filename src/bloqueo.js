@@ -61,4 +61,4 @@ export function iniciarBloqueo() {
 }
 // Libros ocultos: solo se ven si desbloqueas (o si no hay PIN).
 export const verOcultos = async on => { if (on && hayPin() && !(await pedirPin(true))) return false; S.ui.verOcultos = on; return true; };
-export const visible = b => !b.oculto || !!S.ui.verOcultos;
+export const visible = b => !b.arch && (!b.oculto || !!S.ui.verOcultos);

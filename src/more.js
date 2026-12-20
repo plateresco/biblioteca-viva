@@ -29,6 +29,7 @@ import { checkReminder, syncNativeReminder } from './reminder.js';
 import { esApp } from './native.js';
 import { buscarActualizacion, ofrecerInstalar, versionActual, autoActivo, fijarAuto } from './actualizar.js';
 import { imgShelf, shareImage } from './share.js';
+import { masUsadas } from './hoy22.js';
 import { sobrantes, quitarRepetidos } from './importar.js';
 import { MENU5, PAGES5 } from './tanda5.js';
 import { MENU7, PAGES7 } from './tanda7.js';
@@ -60,6 +61,8 @@ const MENU = [
   ['retos', 'Retos y logros', () => { const g = Object.keys(S.meta.logros || {}).length; return `${retosActivos().length} retos activos · ${g} de ${LOGROS.length} logros`; }, 'star'],
   ['glosario', 'Glosario', () => `${pl(palabras().length, 'palabra guardada', 'palabras guardadas')}`, 'info'],
   ['privacidad', 'Privacidad y bloqueo', () => hayPin() ? 'Bloqueo con PIN activado' : 'PIN, libros ocultos y copia cifrada', 'keyboard'],
+  ['orden', 'Poner todo en orden', () => 'Portadas, datos y sagas de una vez', 'check'],
+  ['archivo', 'Archivo y limpieza', () => 'Guarda sin borrar lo que no abres', 'trash'],
   ['papelera', 'Papelera', () => 'Libros quitados, 30 días para recuperarlos', 'trash'],
   ['portadas', 'Completar portadas', () => { try { const n = S.books.filter(b => !b.cover).length; return n ? `${pl(n, 'libro', 'libros')} sin portada` : 'Todos tienen portada'; } catch { return ''; } }, 'image'],
   ['repetidos', 'Libros repetidos', () => { const n = sobrantes().length; return n ? `${n} repetidos por quitar` : 'No hay repetidos'; }, 'tag'],
@@ -78,6 +81,7 @@ const MENU = [
   ...(esApp ? [['version', 'Actualizaciones', () => 'Versión ' + (versionActual()?.name || ''), 'download']] : []),
 ];
 
+const masUsadasMenu = favs => masUsadas(favs, 3).filter(k => MENU.some(m => m[0] === k));
 const favoritos = () => { try { return JSON.parse(localStorage.getItem('bv-fav') || '[]'); } catch { return []; } };
 // Miniatura de cada tema, con sus colores de fondo, tarjeta, texto y botón.
 const MINIS = { noche: ['#0E1417', '#1E2A30', '#E6ECE9', '#62B7AB'], dia: ['#EFE6D2', '#F8F2E3', '#2B2314', '#1E5F5A'], sepia: ['#21170E', '#37291B', '#F1E3C6', '#D99A4E'], negro: ['#000000', '#0E1214', '#E6ECE9', '#62B7AB'], papel: ['#EADFC6', '#F4EAD3', '#3B2D1B', '#8A4B25'], contraste: ['#000000', '#161616', '#FFFFFF', '#FFD400'] };
@@ -90,7 +94,7 @@ const grupoAbierto = () => { try { return localStorage.getItem('bv-grupo') ?? 'L
 const SINONIMOS = { apariencia: 'tema oscuro claro color modo noche fuente letra tamaño kindle diseno estilo', sync: 'copia respaldo backup drive nube google sincronizar exportar guardar', recordatorio: 'aviso notificacion alarma hora avisar', privacidad: 'pin huella bloqueo clave contrasena ocultar', papelera: 'borrados eliminados recuperar quitados', espacio: 'memoria almacenamiento archivos liberar', vozneuronal: 'voz audio escuchar leer en voz alta', atajos: 'teclado accesibilidad gestos', plan: 'fecha meta terminar objetivo', racha: 'dias seguidos habito constancia', importar: 'agregar añadir csv goodreads epub pdf', perfiles: 'usuario familia cuenta', repetidos: 'duplicados iguales', retos: 'logros metas insignias', diagnostico: 'error problema fallo', version: 'actualizar update novedad', ayuda: 'como tutorial soporte' };
 const GRUPOS = [
   ['Leer', '#62B7AB', ['quehoy', 'foco', 'plan', 'racha', 'avisos', 'retos', 'bingo', 'glosario', 'personajes', 'buscar', 'traducir', 'notasvoz', 'asistente', 'vozneuronal', 'recordatorio']],
-  ['Mi biblioteca', '#E4B861', ['colecciones', 'smart', 'deseos', 'autores', 'diario', 'importar', 'estanteria', 'catalogo', 'opds', 'datos', 'linea', 'portadas', 'repetidos', 'espacio', 'historial', 'viaje', 'papelera']],
+  ['Mi biblioteca', '#E4B861', ['colecciones', 'smart', 'deseos', 'archivo', 'orden', 'autores', 'diario', 'importar', 'estanteria', 'catalogo', 'opds', 'datos', 'linea', 'portadas', 'repetidos', 'espacio', 'historial', 'viaje', 'papelera']],
   ['Datos y compartir', '#C9809A', ['cifras', 'ritmo', 'temas', 'compartir', 'webshelf', 'qr', 'fondos', 'respaldo2']],
   ['Cuenta y copias', '#8FA8F0', ['sync', 'privacidad', 'perfiles']],
   ['La app', '#B48AE0', ['primeros', 'novedades', 'apariencia', 'atajos', 'ia', 'ayuda', 'diagnostico', 'version']],
@@ -104,6 +108,8 @@ export function drawMore(ctx) {
       const favs = favoritos(), fila = ([k, n, sf, i]) => `<div class="mlw"><button class="ml" data-k="${k}"><span class="mi">${ic(i)}</span><span class="mt"><b>${n}</b><small>${sf()}</small></span></button><button class="mstar" data-s="${k}" aria-pressed="${favs.includes(k)}" aria-label="${favs.includes(k) ? 'Quitar de favoritos' : 'Fijar en favoritos'}">${ic('star')}</button></div>`;
       const ok = m => !q || norma(q).split(/\s+/).every(w => norma(m[1] + ' ' + m[2]() + ' ' + (SINONIMOS[m[0]] || '')).includes(w));
       let h = '';
+      const usa = !q ? masUsadasMenu(favs) : [];
+      if (usa.length) h += `<div class="grp5">Lo que más usas</div><div class="mlist">${usa.map(fila).join('')}</div>`;
       if (!q && favs.length) h += `<div class="grp5">Favoritos</div><div class="mlist">${favs.map(k => MENU.find(m => m[0] === k)).filter(Boolean).map(fila).join('')}</div>`;
       for (const [gn, color, claves] of GRUPOS) {
         const items = claves.map(k => MENU.find(m => m[0] === k)).filter(m => m && ok(m));
@@ -116,7 +122,7 @@ export function drawMore(ctx) {
       if (sueltos.length) h += `<div class="grp5">Otros</div><div class="mlist">${sueltos.map(fila).join('')}</div>`;
       $('#mgl', v).innerHTML = h || '<div class="sub" style="text-align:center;padding:24px 0">No encontré esa página.</div>';
       $$('.grpb', v).forEach(b => b.onclick = () => { if (q) return; try { localStorage.setItem('bv-grupo', grupoAbierto() === b.dataset.g ? '' : b.dataset.g); } catch { } pinta(); });
-      $$('.ml', v).forEach(b => b.onclick = () => { if (b.dataset.k === 'cifras') return ctx.go('stats'); const qq = q; sub = b.dataset.k; drawMore(ctx); v.scrollTop = 0; if (qq) setTimeout(() => resaltaOpcion(v, qq), 450); });
+      $$('.ml', v).forEach(b => b.onclick = () => { if (b.dataset.k === 'cifras') return ctx.go('stats'); const qq = q; sub = b.dataset.k; import('./hoy22.js').then(m => m.cuentaUso(sub)); drawMore(ctx); v.scrollTop = 0; if (qq) setTimeout(() => resaltaOpcion(v, qq), 450); });
       $$('.mstar', v).forEach(b => b.onclick = () => { const f = favoritos(), k = b.dataset.s, i = f.indexOf(k); if (i >= 0) f.splice(i, 1); else f.unshift(k); try { localStorage.setItem('bv-fav', JSON.stringify(f.slice(0, 5))); } catch { } pinta(); });
     };
     v.innerHTML = `<div class="apphead"><div><h2>Más</h2><div class="sub">Colecciones, ajustes y herramientas</div></div></div><div class="pad"><label class="msearch">${ic('search')}<input id="mq" type="search" placeholder="Buscar una página…" aria-label="Buscar una página de Más" autocomplete="off"></label><div id="mgl"></div></div>`;
@@ -153,8 +159,9 @@ const PAGES = {
   },
   /* ---- Lista de deseos ---- */
   deseos(b) {
+    import('./biblio22.js').then(m => m.revisaDeseos());
     b.innerHTML = `<div class="card"><h3>Libros por conseguir</h3><div class="sub">Separados de tu estantería. Cuando llegan, pasan a «Por leer».</div>
-      ${S.meta.wish.map(w => `<div class="wish" data-id="${w.id}"><div><b>${esc(w.t)}</b><span>${esc(w.a || '')}${w.note ? ' · ' + esc(w.note) : ''}</span></div><button data-p="${w.id}">Ya lo tengo</button><button class="x" data-d="${w.id}" aria-label="Quitar">${ic('x')}</button></div>`).join('') || '<div class="sub" style="margin-top:10px">Tu lista está vacía.</div>'}
+      ${S.meta.wish.map(w => `<div class="wish" data-id="${w.id}"><div><b>${esc(w.t)}</b><span>${esc(w.a || '')}${w.note ? ' · ' + esc(w.note) : ''}</span>${S.meta.wishGratis?.[w.id]?.ok ? '<span style="color:#7BC47F">✓ Disponible gratis en Clásicos gratis</span>' : ''}</div><button data-p="${w.id}">Ya lo tengo</button><button class="x" data-d="${w.id}" aria-label="Quitar">${ic('x')}</button></div>`).join('') || '<div class="sub" style="margin-top:10px">Tu lista está vacía.</div>'}
       <form class="inl wrapf" id="nw"><input name="t" placeholder="Título" required aria-label="Título"><input name="a" placeholder="Autor" aria-label="Autor"><input name="n" placeholder="Nota o precio (opcional)" aria-label="Nota"><button class="btn" type="submit">Agregar</button></form></div>`;
     $('#nw', b).onsubmit = async e => { e.preventDefault(); const d = new FormData(e.target); S.meta.wish.push({ id: newId(), t: d.get('t').trim(), a: d.get('a').trim(), note: d.get('n').trim() }); await saveMeta(); };
     $$('[data-d]', b).forEach(x => x.onclick = async () => { S.meta.wish = S.meta.wish.filter(w => w.id !== x.dataset.d); await saveMeta(); });
@@ -233,6 +240,7 @@ const PAGES = {
         <label class="chk2"><input type="checkbox" id="ap-cal" ${P.calma ? 'checked' : ''}> Reducir el movimiento y las animaciones</label>
         <label class="chk2"><input type="checkbox" id="ap-fac" ${P.facil ? 'checked' : ''}> Modo fácil: solo lo esencial (esconde Cifras y las tarjetas avanzadas)</label>
         <label class="chk2"><input type="checkbox" id="ap-dis" ${P.discreto ? 'checked' : ''}> Modo discreto: difumina portadas y títulos para leer en público</label>
+        <label class="chk2"><input type="checkbox" id="ap-pes" ${P.pestanas !== false ? 'checked' : ''}> Deslizar el dedo hacia los lados para cambiar de pestaña</label>
         <label class="chk2"><input type="checkbox" id="ap-man" ${P.mano ? 'checked' : ''}> Lector a una mano: los botones pasan abajo, al alcance del pulgar</label>
         <label class="chk2"><input type="checkbox" id="ap-snn" ${P.sinNum ? 'checked' : ''}> Leer sin números: esconde rachas, metas y estadísticas (se siguen guardando)</label>
         <label class="chk2"><input type="checkbox" id="ap-car" ${P.carga ? 'checked' : ''}> Reloj de mesa con una frase tuya cuando el teléfono carga de noche y no lo usas</label>
@@ -243,6 +251,7 @@ const PAGES = {
     $('#ap-cal', b).onchange = e => { setPref('calma', e.target.checked); redraw(); };
     $('#ap-fac', b).onchange = e => setPref('facil', e.target.checked);
     $('#ap-dis', b).onchange = e => setPref('discreto', e.target.checked);
+    $('#ap-pes', b).onchange = e => setPref('pestanas', e.target.checked);
     $('#ap-man', b).onchange = e => setPref('mano', e.target.checked);
     $('#ap-snn', b).onchange = async e => { setPref('sinNum', e.target.checked); (await import('./tanda17.js')).aplicaSinNum(); };
     $('#ap-car', b).onchange = e => setPref('carga', e.target.checked);
@@ -493,6 +502,8 @@ const PAGES = {
     };
     draw();
   },
+  orden(b) { import('./hoy22.js').then(m => m.paginaOrden(b)); },
+  archivo(b) { import('./biblio22.js').then(m => m.paginaArchivo(b)); },
   papelera(b) {
     const draw = async () => {
       const t = await verPapelera();
