@@ -52,7 +52,8 @@ export function leftText(b) {
   const min = left / pace() * 60, d30 = new Date(); d30.setDate(d30.getDate() - 30);
   const recent = S.log.filter(l => l.date >= iso(d30)).reduce((a, l) => a + l.pages, 0), perDay = recent / 30;
   const days = perDay >= 1 ? Math.ceil(left / perDay) : null;
-  return `Te quedan ${fmtDur(min)} a tu ritmo${days ? `, unos ${pl(days, 'día', 'días')}` : ''}.`;
+  const fin = days && days < 90 ? new Date(Date.now() + days * 864e5) : null, quien = fin ? ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][fin.getDay()] + ' ' + fin.getDate() : '';
+  return `Te quedan ${fmtDur(min)} a tu ritmo${days ? `, unos ${pl(days, 'día', 'días')}` : ''}.${quien ? ` Terminas el ${quien}.` : ''}`;
 }
 export function lastReadOf(bookId) { const ds = S.log.filter(l => l.bookId === bookId && l.pages > 0).map(l => l.date).sort(); return ds.length ? ds[ds.length - 1] : null; }
 export function daysSince(date) { return date ? Math.floor((Date.now() - new Date(date + 'T00:00:00')) / 864e5) : null; }

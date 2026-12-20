@@ -9,7 +9,14 @@ export const pendientes = () => gl().filter(w => !w.rv || w.rv.due <= Date.now()
 
 const limpiaPalabra = s => String(s || '').replace(/[^\p{L}\-']/gu, '').toLowerCase();
 
+const CACHE = 'bv-defcache';
+const cacheDe = w => { try { return JSON.parse(localStorage.getItem(CACHE) || '{}')[w] || null; } catch { return null; } };
+const cacheGuarda = (w, d) => { try { const m = JSON.parse(localStorage.getItem(CACHE) || '{}'); m[w] = d; const k = Object.keys(m); if (k.length > 400) delete m[k[0]]; localStorage.setItem(CACHE, JSON.stringify(m)); } catch { } };
 async function buscarSignificado(palabra) {
+  const guardada = gl().find(x => x.w === palabra)?.def || cacheDe(palabra); if (guardada) return guardada;       // ya consultada: funciona sin conexión
+  const r = await buscarSignificado0(palabra); if (r) cacheGuarda(palabra, r); return r;
+}
+async function buscarSignificado0(palabra) {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), 10000);
   try {
     const u = `https://es.wiktionary.org/w/api.php?action=query&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1&titles=${encodeURIComponent(palabra)}&format=json&origin=*`;

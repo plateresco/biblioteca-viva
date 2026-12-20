@@ -17,7 +17,9 @@ export async function restaurar(b, antes) {
 export async function conDeshacer(libros, mensaje, hacer) {
   const lista = libros.filter(Boolean), antes = lista.map(b => [b, copia(b)]);
   for (const b of lista) await hacer(b);
-  toastAccion(mensaje, 'Deshacer', async () => { for (const [b, a] of antes) await restaurar(b, a); });
+  const undo = async () => { for (const [b, a] of antes) await restaurar(b, a); };
+  import('./tanda20.js').then(m => m.registra(mensaje, undo)).catch(() => { });
+  toastAccion(mensaje, 'Deshacer', undo);
 }
 
 /* ---------- Selección múltiple ---------- */

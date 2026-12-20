@@ -181,6 +181,7 @@ window.__abrirArchivo = async (url, nombre) => {
 if (window.AndroidApp) setTimeout(avisarSiHay, 4000);
 import('./tanda17.js').then(m => m.aplicaSinNum());
 import('./ajustes18.js').then(m => m.iniciarAjustes18());
+import('./tanda20.js').then(m => { m.insigniaOffline(); const a = () => setTimeout(m.pintaAyuda, 250); onChange(a); document.addEventListener('click', e => { if (e.target.closest('.tab')) a(); }); a(); });
 import('./tanda17c.js').then(m => { setTimeout(() => m.copiaSemanal().catch(() => { }), 12000); m.iniciarCarga(); });
 import('./autodatos.js').then(m => { m.iniciarAutodatos(); setTimeout(() => m.revisarNovedades().catch(() => { }), 9000); });
 setTimeout(() => import('./novedades.js').then(m => m.avisarNovedades()), 2500);

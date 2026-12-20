@@ -39,7 +39,7 @@ export function applyPrefs() {
   set('--wood1', w ? w[0] : null); set('--wood2', w ? w[1] : null); set('--r-wood1', w ? w[0] : null); set('--r-wood2', w ? w[1] : null);
   set('--f-display', FUENTES.find(f => f[0] === P.titleFont)?.[2] || null);
   r.dataset.lampara = lamparaOn() ? 'si' : 'no';
-  r.dataset.spine = P.spine || 'cuero'; r.dataset.dens = P.dens || 'comoda';
+  r.dataset.spine = P.spine || 'cuero'; r.dataset.dens = P.dens || 'comoda'; r.dataset.facil = P.facil ? 'si' : 'no'; r.dataset.discreto = P.discreto ? 'si' : 'no'; r.dataset.mano = P.mano ? 'si' : 'no';
   const th = P.theme === 'hora' ? (new Date().getHours() >= 19 || new Date().getHours() < 7 ? 'noche' : 'dia') : P.theme;
   if (th === 'auto') r.removeAttribute('data-theme'); else r.dataset.theme = th;
   r.dataset.rect = P.rectas ? 'si' : 'no'; r.dataset.calma = P.calma ? 'si' : 'no';

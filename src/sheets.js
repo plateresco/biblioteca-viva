@@ -55,7 +55,7 @@ export function openCover(id, { onClose, openReader } = {}) {
       <label class="inl2">Serie o saga<input id="ser" value="${esc(b.series || '')}" placeholder="Ej. Saga Dune" maxlength="40"></label>
       ${S.meta.mode === 'manual' && S.meta.pisos.length ? `<label class="inl2">Piso<select id="pis">${S.meta.pisos.map(p => `<option value="${p.id}" ${b.piso === p.id ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></label>` : ''}</div>
     ${fichaExtra(b)}${ficha17(b)}`, { onClose });
-  activaEdicion(o, b); enlazaFicha(o, b); enlaza17(o, b); pestanas(o);
+  activaEdicion(o, b); enlazaFicha(o, b); enlaza17(o, b); o._bid = b.id; pestanas(o);
   $('#op', o)?.addEventListener('click', () => { closeSheet(); openReader(b.id); });
   $('#ed', o).addEventListener('click', () => { closeSheet(); openEdit(b.id); });
   $('#est', o).addEventListener('change', async e => { const antes = copia(b); await setStatus(b, e.target.value); if (e.target.value === 'leido' && !antes.rating) setTimeout(() => cierreLibro(b), 350); toastAccion('Estado actualizado', 'Deshacer', async () => { await restaurar(b, antes); const sl = $('#sheet #est'); if (sl) sl.value = b.s; }); });

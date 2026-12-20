@@ -8,6 +8,7 @@ import { syncLabel, syncState, isEnabled, lastSync, lastBackup } from './sync.js
 import { porDispositivo, hace, nombreDispositivo, cambiarNombre } from './dispositivo.js';
 import { verPapelera, recuperar, borrarDePapelera, DIAS_PAPELERA } from './state.js';
 import { mosaico } from './biblio18.js';
+import { paginaHistorial } from './tanda20.js';
 import { exportJSON, importJSON, exportCSV, readCSV, addImported, exportCifrado } from './backup.js';
 import { abrirImportClippings } from './clippings.js';
 import { abrirCatalogo, disponible as hayCatalogo } from './catalogo.js';
@@ -41,6 +42,7 @@ export const paginasMas = () => MENU.filter(m => m[0] !== 'cifras').map(m => [m[
 const MENU = [
   MENU5[0],
   ['cifras', 'Cifras', () => 'Tu lectura en números y el año en libros', 'chart'],
+  ['historial', 'Últimos cambios', () => 'Deshacer lo que hiciste hace un rato', 'clock'],
   ['colecciones', 'Colecciones y préstamos', () => `${pl(S.meta.cols.length, 'colección', 'colecciones')} · ${S.books.filter(b => b.loan).length} prestados`, 'tag'],
   ['deseos', 'Lista de deseos', () => `${pl(S.meta.wish.length, 'libro', 'libros')} por conseguir`, 'heart'],
   ['autores', 'Autores', () => `${new Set(S.books.map(b => b.a)).size} autores`, 'users'],
@@ -88,7 +90,7 @@ const grupoAbierto = () => { try { return localStorage.getItem('bv-grupo') ?? 'L
 const SINONIMOS = { apariencia: 'tema oscuro claro color modo noche fuente letra tamaño kindle diseno estilo', sync: 'copia respaldo backup drive nube google sincronizar exportar guardar', recordatorio: 'aviso notificacion alarma hora avisar', privacidad: 'pin huella bloqueo clave contrasena ocultar', papelera: 'borrados eliminados recuperar quitados', espacio: 'memoria almacenamiento archivos liberar', vozneuronal: 'voz audio escuchar leer en voz alta', atajos: 'teclado accesibilidad gestos', plan: 'fecha meta terminar objetivo', racha: 'dias seguidos habito constancia', importar: 'agregar añadir csv goodreads epub pdf', perfiles: 'usuario familia cuenta', repetidos: 'duplicados iguales', retos: 'logros metas insignias', diagnostico: 'error problema fallo', version: 'actualizar update novedad', ayuda: 'como tutorial soporte' };
 const GRUPOS = [
   ['Leer', '#62B7AB', ['quehoy', 'foco', 'plan', 'racha', 'avisos', 'retos', 'bingo', 'glosario', 'personajes', 'buscar', 'traducir', 'notasvoz', 'asistente', 'vozneuronal', 'recordatorio']],
-  ['Mi biblioteca', '#E4B861', ['colecciones', 'smart', 'deseos', 'autores', 'diario', 'importar', 'estanteria', 'catalogo', 'opds', 'datos', 'linea', 'portadas', 'repetidos', 'espacio', 'viaje', 'papelera']],
+  ['Mi biblioteca', '#E4B861', ['colecciones', 'smart', 'deseos', 'autores', 'diario', 'importar', 'estanteria', 'catalogo', 'opds', 'datos', 'linea', 'portadas', 'repetidos', 'espacio', 'historial', 'viaje', 'papelera']],
   ['Datos y compartir', '#C9809A', ['cifras', 'ritmo', 'temas', 'compartir', 'webshelf', 'qr', 'fondos', 'respaldo2']],
   ['Cuenta y copias', '#8FA8F0', ['sync', 'privacidad', 'perfiles']],
   ['La app', '#B48AE0', ['primeros', 'novedades', 'apariencia', 'atajos', 'ia', 'ayuda', 'diagnostico', 'version']],
@@ -129,6 +131,7 @@ export function drawMore(ctx) {
 }
 
 const PAGES = {
+  historial: (b, ctx, redraw) => paginaHistorial(b, ctx, redraw),
   ...PAGES5,
   ...PAGES7,
   ...PAGES9,
@@ -226,6 +229,9 @@ const PAGES = {
         <label class="chk2" style="margin-top:10px"><input type="checkbox" id="ap-col" ${P.colorLibro !== false ? 'checked' : ''}> El color del libro tiñe la pantalla Hoy y el lector</label>
         <label class="chk2"><input type="checkbox" id="ap-rec" ${P.rectas ? 'checked' : ''}> Esquinas más rectas</label>
         <label class="chk2"><input type="checkbox" id="ap-cal" ${P.calma ? 'checked' : ''}> Reducir el movimiento y las animaciones</label>
+        <label class="chk2"><input type="checkbox" id="ap-fac" ${P.facil ? 'checked' : ''}> Modo fácil: solo lo esencial (esconde Cifras y las tarjetas avanzadas)</label>
+        <label class="chk2"><input type="checkbox" id="ap-dis" ${P.discreto ? 'checked' : ''}> Modo discreto: difumina portadas y títulos para leer en público</label>
+        <label class="chk2"><input type="checkbox" id="ap-man" ${P.mano ? 'checked' : ''}> Lector a una mano: los botones pasan abajo, al alcance del pulgar</label>
         <label class="chk2"><input type="checkbox" id="ap-snn" ${P.sinNum ? 'checked' : ''}> Leer sin números: esconde rachas, metas y estadísticas (se siguen guardando)</label>
         <label class="chk2"><input type="checkbox" id="ap-car" ${P.carga ? 'checked' : ''}> Reloj de mesa con una frase tuya cuando el teléfono carga de noche y no lo usas</label>
         <label class="chk2"><input type="checkbox" id="ap-cop" ${P.copiaSem !== false ? 'checked' : ''}> Guardar una copia semanal en este teléfono</label></div>
@@ -233,6 +239,9 @@ const PAGES = {
     $('#ap-col', b).onchange = e => { setPref('colorLibro', e.target.checked); redraw(); };
     $('#ap-rec', b).onchange = e => { setPref('rectas', e.target.checked); redraw(); };
     $('#ap-cal', b).onchange = e => { setPref('calma', e.target.checked); redraw(); };
+    $('#ap-fac', b).onchange = e => setPref('facil', e.target.checked);
+    $('#ap-dis', b).onchange = e => setPref('discreto', e.target.checked);
+    $('#ap-man', b).onchange = e => setPref('mano', e.target.checked);
     $('#ap-snn', b).onchange = async e => { setPref('sinNum', e.target.checked); (await import('./tanda17.js')).aplicaSinNum(); };
     $('#ap-car', b).onchange = e => setPref('carga', e.target.checked);
     $('#ap-cop', b).onchange = e => setPref('copiaSem', e.target.checked);

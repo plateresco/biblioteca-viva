@@ -16,6 +16,7 @@ function grafo(lista) {
 }
 
 export function abrirPersonajes(b, todos = false) {
+  if (!b.pjAuto && b.hasFile && b.f === 'EPUB') { b.pjAuto = 1; toast('Leyendo el libro para armar la lista de personajes…'); import('./personajes20.js').then(m => m.detectar(b)).then(n => { closeSheet(); abrirPersonajes(b, todos); if (n) toast(`Encontré ${n} personajes y lugares`); }).catch(() => { }); }
   const pct = Math.round((b.progress || 0) * 100), todosP = delLibro(b), visibles = todosP.filter(p => todos || (p.pct ?? 0) <= pct + 1), ocultos = todosP.length - visibles.length;
   const o = openSheet(`<h3>Personajes</h3><div class="sub">${esc(b.t)}${ocultos ? ` · ${ocultos} oculto${ocultos > 1 ? 's' : ''} para no adelantarte` : ''}</div>
     ${grafo(visibles)}

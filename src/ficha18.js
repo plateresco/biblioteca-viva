@@ -1,5 +1,6 @@
 // Tanda 18 (ficha): pestañas dentro de la ficha y cierre tranquilo al terminar un libro.
 import { S, saveBook } from './state.js';
+import { bloqueRelacionados } from './tanda20.js';
 import { $, esc, openSheet, closeSheet, toast } from './ui.js';
 
 /* La ficha se reparte en tres pestañas sin cambiar lo que ya tiene. */
@@ -14,7 +15,8 @@ export function pestanas(o) {
   const bar = document.createElement('div'); bar.className = 'tabs18'; bar.setAttribute('role', 'tablist');
   bar.innerHTML = [['res', 'Resumen'], ['datos', 'Mis datos'], ['mas', 'Notas y más']].map(([k, n], i) => `<button role="tab" data-t="${k}" aria-selected="${i === 0}">${n}</button>`).join('');
   hijos[iAcc].after(bar);
-  const ver = k => { bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === k)); resto.forEach(c => { c.hidden = k === 'res' ? true : c.dataset.t18 !== k; }); };
+  const rel = document.createElement('div'); rel.innerHTML = bloqueRelacionados(S.books.find(x => x.id === o._bid) || {}); const relEl = rel.firstElementChild; if (relEl) { bar.after(relEl); relEl.dataset.t18 = 'res'; relEl.onclick = e => { const x = e.target.closest('[data-rel]'); if (x) { closeSheet(); setTimeout(() => import('./sheets.js').then(m => m.openCover(+x.dataset.rel, { openReader: () => { } })), 260); } }; }
+  const ver = k => { if (relEl) relEl.hidden = k !== 'res'; bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === k)); resto.forEach(c => { c.hidden = k === 'res' ? true : c.dataset.t18 !== k; }); };
   bar.onclick = e => { const b = e.target.closest('[data-t]'); if (b) ver(b.dataset.t); };
   ver('res');
 }
