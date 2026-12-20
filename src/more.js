@@ -139,11 +139,12 @@ const PAGES = {
   colecciones(b, ctx, redraw) {
     const loans = S.books.filter(x => x.loan);
     b.innerHTML = `<div class="card"><h3>Colecciones</h3><div class="sub">Agrupan por tema o motivo, aparte de los pisos. Asigna libros desde su ficha.</div>
-      ${S.meta.cols.map(c => `<div class="crow" data-id="${c.id}">${mosaico(c.id)}<input value="${esc(c.n)}" data-n="${c.id}" aria-label="Nombre de la colección" maxlength="30"><span class="small">${pl(S.books.filter(x => (x.cols || []).includes(c.id)).length, 'libro', 'libros')}</span><button class="mbtn2" data-d="${c.id}" aria-label="Borrar colección">${ic('trash')}</button></div>`).join('') || '<div class="sub" style="margin-top:10px">Aún no tienes colecciones. Prueba con «Clásicos» o «Para regalar».</div>'}
+      ${S.meta.cols.map(c => `<div class="crow" data-id="${c.id}">${mosaico(c.id)}<button class="cdot20" data-cc="${c.id}" style="background:${c.color || 'transparent'}" aria-label="Cambiar el color de la colección" title="Color"></button><input value="${esc(c.n)}" data-n="${c.id}" aria-label="Nombre de la colección" maxlength="30"><span class="small">${pl(S.books.filter(x => (x.cols || []).includes(c.id)).length, 'libro', 'libros')}</span><button class="mbtn2" data-d="${c.id}" aria-label="Borrar colección">${ic('trash')}</button></div>`).join('') || '<div class="sub" style="margin-top:10px">Aún no tienes colecciones. Prueba con «Clásicos» o «Para regalar».</div>'}
       <form class="inl" id="nc"><input name="n" placeholder="Nueva colección" maxlength="30" aria-label="Nueva colección"><button class="btn" type="submit">Agregar</button></form></div>
      <div class="card"><h3>Prestados</h3>${loans.map(x => `<div class="loan"><div class="av">${esc((x.loan.to[0] || '?').toUpperCase())}</div><div style="min-width:0"><b>${esc(x.t)}</b><span class="small" style="display:block">Prestado a ${esc(x.loan.to)} · hace ${pl(daysSince(x.loan.since) ?? 0, 'día', 'días')}${x.loan.due ? ` · devolver el ${new Date(x.loan.due + 'T00:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })}` : ''}</span></div><div class="acts"><button data-r="${x.id}">Recordar</button><button data-b="${x.id}">Ya volvió</button></div></div>`).join('') || '<div class="sub" style="margin-top:8px">Ningún libro prestado.</div>'}
       <form class="inl" id="nl" style="margin-top:12px"><select name="b" aria-label="Libro">${S.books.filter(x => !x.loan).map(x => `<option value="${x.id}">${esc(x.t)}</option>`).join('')}</select><input name="to" placeholder="¿A quién?" required maxlength="30" aria-label="Persona"><input name="due" type="date" aria-label="Devolver el" title="Devolver el (opcional)"><button class="btn" type="submit">Prestar</button></form></div>`;
     $('#nc', b).onsubmit = async e => { e.preventDefault(); const n = new FormData(e.target).get('n').trim(); if (!n) return; S.meta.cols.push({ id: newId(), n }); await saveMeta(); };
+    $$('[data-cc]', b).forEach(x => x.onclick = async () => { const c = S.meta.cols.find(k => k.id === x.dataset.cc), p = [null, '#E0A23B', '#C9809A', '#7FB2F0', '#7BC47F', '#B48AE0', '#E5705A']; c.color = p[(p.indexOf(c.color || null) + 1) % p.length]; await saveMeta(); });
     $$('[data-n]', b).forEach(i => i.onchange = async () => { const c = S.meta.cols.find(x => x.id === i.dataset.n); c.n = i.value.trim() || c.n; await saveMeta(); });
     $$('[data-d]', b).forEach(x => x.onclick = async () => { const id = x.dataset.d; S.meta.cols = S.meta.cols.filter(c => c.id !== id); for (const k of S.books) if ((k.cols || []).includes(id)) { k.cols = k.cols.filter(c => c !== id); await saveBook(k); } if (S.ui.col === id) S.ui.col = null; await saveMeta(); });
     $('#nl', b)?.addEventListener('submit', async e => { e.preventDefault(); const d = new FormData(e.target), x = byId(+d.get('b')); if (!x) return; x.loan = { to: d.get('to').trim(), since: today(), ...(d.get('due') ? { due: d.get('due') } : {}) }; await saveBook(x); toast('Anotado'); });
@@ -183,15 +184,16 @@ const PAGES = {
   /* ---- Compartir estante ---- */
   compartir(b) {
     b.innerHTML = `<div class="card"><h3>Tu estante como imagen</h3><div class="sub">Se dibuja en tu dispositivo con tus lomos reales. Nadie ve el resto de tu biblioteca.</div>
-      <div class="seg2" id="cs" style="margin:12px 0">${[['leido', 'Libros leídos'], ['leyendo', 'Leyendo'], ['todos', 'Todos']].map(([k, n], i) => `<button data-k="${k}" aria-pressed="${i === 0}">${n}</button>`).join('')}</div>
+      <div class="seg2" id="cs" style="margin:12px 0">${[['leido', 'Libros leídos'], ['leyendo', 'Leyendo'], ['todos', 'Todos'], ...S.meta.cols.filter(c => S.books.some(x => (x.cols || []).includes(c.id))).map(c => ['col:' + c.id, c.n])].map(([k, n], i) => `<button data-k="${k}" aria-pressed="${i === 0}">${n}</button>`).join('')}</div>
       <button class="btn" id="cg">${ic('image')}Crear imagen</button></div>`;
     let k = 'leido';
     $$('#cs button', b).forEach(x => x.onclick = () => { k = x.dataset.k; $$('#cs button', b).forEach(y => y.setAttribute('aria-pressed', y === x)); });
     $('#cg', b).onclick = async () => {
-      const list = S.books.filter(x => k === 'todos' || x.s === k).slice(0, 40);
+      const col = k.startsWith('col:') ? S.meta.cols.find(c => c.id === k.slice(4)) : null;
+      const list = S.books.filter(x => col ? (x.cols || []).includes(col.id) : (k === 'todos' || x.s === k)).slice(0, 40);
       if (!list.length) return toast('No hay libros para mostrar');
       toast('Preparando la imagen…');
-      await shareImage(await imgShelf(list, 'Mi estante ' + new Date().getFullYear(), `${pl(list.length, 'libro', 'libros')}`), 'mi-estante.png', 'Mi estante');
+      await shareImage(await imgShelf(list, col ? col.n : 'Mi estante ' + new Date().getFullYear(), `${pl(list.length, 'libro', 'libros')}`), 'mi-estante.png', 'Mi estante');
     };
   },
   /* ---- Importar ---- */

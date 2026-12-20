@@ -16,6 +16,12 @@ export function chipsActivos() {
   return `<div class="act18" role="group" aria-label="Filtros activos">${todos.map(([k, t]) => `<button class="chip on" data-q18="${k}" aria-label="Quitar filtro ${esc(t)}">${esc(t)} <span aria-hidden="true">✕</span></button>`).join('')}${todos.length > 1 ? '<button class="chip" data-q18="*" style="border-style:dashed">Quitar todos</button>' : ''}</div>`;
 }
 
+/* ---------- Colecciones como filtro de un toque ---------- */
+export function filaColecciones() {
+  const l = S.meta.cols.filter(c => S.books.some(x => (x.cols || []).includes(c.id))); if (!l.length) return '';
+  return `<div class="col20" role="group" aria-label="Colecciones">${l.map(c => `<button class="chip ${S.ui.col === c.id ? 'on' : ''}" data-col20="${c.id}" aria-pressed="${S.ui.col === c.id}">${c.color ? `<i class="cd20" style="background:${c.color}"></i>` : ''}${esc(c.n)}</button>`).join('')}</div>`;
+}
+
 /* ---------- Datos faltantes ---------- */
 export function avisoDatos() {
   const falta = S.books.filter(b => !b.cover && b.f !== 'Audio' && visible(b)).length;
@@ -25,6 +31,7 @@ export function avisoDatos() {
 }
 
 export function enlazaBiblio18(v) {
+  $$('[data-col20]', v).forEach(b => b.onclick = () => { S.ui.col = S.ui.col === b.dataset.col20 ? null : b.dataset.col20; emit(); });
   $$('[data-q18]', v).forEach(b => b.onclick = async () => {
     const k = b.dataset.q18;
     const limpia = x => { if (x === 'estado') S.ui.filter = 'todos'; else if (x === 'col') S.ui.col = null; else { const f = { ...(P.fil || {}) }; delete f[x]; setPref('fil', f); } };

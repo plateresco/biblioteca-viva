@@ -2,7 +2,7 @@ import { forma } from './formas.js';
 import { cuerpo16, esVista16, VISTAS16 } from './vistas16.js';
 import { enSeleccion, alternarSel, entrarSeleccion, iniciarPulsacion, repintarSel, buscarLibros } from './tanda12.js';
 import { TIEMPOS } from './tanda17.js';
-import { chipsActivos, avisoDatos, enlazaBiblio18 } from './biblio18.js';
+import { chipsActivos, avisoDatos, enlazaBiblio18, filaColecciones } from './biblio18.js';
 import { momentosUsados, filtroOk, hayFiltro, filtros, generos, formatos, guardarComoColeccion, resalta, filaRecientes, conDeshacerOrden, iniciarTirar } from './tanda13.js';
 import { pl } from './plural.js';
 import { setStatus } from './state.js';
@@ -104,7 +104,7 @@ export function drawLib(ctx) {
     <button class="chip estbtn" id="est" aria-haspopup="dialog">${FL.find(x => x[0] === f)?.[1] || 'Todos'} <em>${count(f)}</em> ▾</button>
     <button class="chip fbtn" id="flt" aria-label="Filtros y orden">${ic('list')} Filtros${(P.sort && P.sort !== 'orden') || u.col !== null || manual || hayFiltro() ? '<i class="fdot"></i>' : ''}</button><div class="vw" role="group" aria-label="Vista">${[['shelf', 'shelf', 'Estantería'], ['grid', 'grid', 'Portadas'], ['list', 'list', 'Lista']].map(([k, i, n]) => `<button data-v="${k}" aria-pressed="${view === k}" aria-label="${n}" title="${n}">${ic(i)}</button>`).join('')}</div></div>` : ''}
   ${S.books.length > 4 ? `<label class="msearch lsearch">${ic('search')}<input id="lq" type="search" placeholder="Buscar en mis libros…" value="${esc(u.q || '')}" autocomplete="off" aria-label="Buscar en mi biblioteca"></label>` : ''}
-  <div id="lact">${chipsActivos()}</div><div id="lavi">${u.q ? '' : avisoDatos()}</div>
+  <div id="lcol">${filaColecciones()}</div><div id="lact">${chipsActivos()}</div><div id="lavi">${u.q ? '' : avisoDatos()}</div>
   <div id="lrec">${u.q ? '' : filaRecientes()}</div>
   ${u.reorder ? `<div class="hint" style="margin:4px 20px 8px">${u.pick ? 'Ahora toca el libro donde quieres dejarlo.' : 'Toca un libro para levantarlo, o mantenlo presionado para arrastrarlo.'}</div>` : ''}
   <div id="lbody">${armaCuerpo()}</div>

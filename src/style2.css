@@ -1208,3 +1208,9 @@ html[data-mano=si] #reader.ui-t.ui-b .rfoot{transform:translateY(-62px)}
 .mg20{position:absolute;inset:0;pointer-events:none;z-index:8}
 .mg20b{position:absolute;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:#F2C94C;color:#1b1305;font:800 11px/22px var(--fb,system-ui);padding:0;pointer-events:auto;box-shadow:0 2px 6px -2px #0008;opacity:.9}
 .mg20pop{position:absolute;right:30px;left:18%;z-index:9;background:var(--rb,#1E2A30);color:var(--rf,#E6ECE9);border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:0 12px 26px -10px #000c;display:grid;gap:6px}
+
+/* tanda 22: colecciones con color */
+.col20{display:flex;gap:6px;overflow-x:auto;padding:2px 20px 8px;scrollbar-width:none}.col20::-webkit-scrollbar{display:none}
+.col20 .chip{flex:none;display:inline-flex;align-items:center;gap:6px}
+.cd20{width:10px;height:10px;border-radius:50%;display:inline-block}
+.cdot20{flex:none;width:26px;height:26px;min-width:26px;min-height:26px;border-radius:50%;border:2px dashed var(--line,#5a6a66);padding:0}

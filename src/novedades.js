@@ -1,9 +1,9 @@
-// «Qué hay de nuevo»: va aparte para que al abrir la app no se cargue todo el resto.
+﻿// «Qué hay de nuevo»: va aparte para que al abrir la app no se cargue todo el resto.
 import { $, esc, openSheet } from './ui.js';
 
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { } return null; };
 
-export const BUILD = 41;
+export const BUILD = 42;
 export const CAMBIOS = [
   { v: 41, t: 'Notas al margen y diccionario del libro', l: [['NUEVO', 'En el lector, una marca pequeña junto a cada pasaje con nota o pregunta: tócala y ves lo que escribiste sin abrir menús. Se puede ocultar en Aa → Notas al margen.'], ['NUEVO', 'Diccionario del libro: con conexión, la app guarda sola las definiciones de las palabras menos comunes de cada libro, para consultarlas después sin internet.']] },
   { v: 40, t: 'La app trabaja por ti', l: [['NUEVO', 'Personajes y lugares automáticos: la app lee tu libro en el teléfono, arma la lista con una descripción corta y las relaciones, y solo muestra lo que ya apareció hasta donde vas.'], ['NUEVO', 'En Hoy: «Lo que sigue» (la app propone tu próxima lectura según tu serie y tus autores), préstamos con «Ya volvió», desafíos del mes que se marcan solos y primeros pasos que se tachan solos.'], ['NUEVO', 'En la ficha de un libro, «Si te gustó, ya tienes…» con libros parecidos de tu biblioteca (mismo autor, saga o género).'], ['NUEVO', 'Un «?» en cada pantalla con sus trucos, «Últimos cambios» para deshacer lo que hiciste, aviso de «Sin conexión», y el lector indica cuándo terminas el libro («Terminas el miércoles 7»).'], ['NUEVO', 'En Apariencia: Modo fácil (solo lo esencial), Modo discreto (difumina portadas y títulos) y Lector a una mano (los botones pasan abajo).'], ['MEJORA', 'Las palabras que ya consultaste se pueden volver a ver sin conexión.']] },
